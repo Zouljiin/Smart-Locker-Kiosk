@@ -88,7 +88,7 @@
     <div class="legend">
       <span><span class="pill p-available">Available</span></span>
       <span><span class="pill p-dropped_off">Dropped off</span> customer device waiting</span>
-      <span><span class="pill p-ready">Ready</span> waiting for customer pickup</span>
+      <span><span class="pill p-ready">Pickup</span> repaired, waiting for the customer</span>
       <span><span class="pill p-attention">Attention</span> check this locker</span>
     </div>
     <div class="cards" id="lockerCards"></div>
@@ -181,7 +181,7 @@
 <div class="modal" id="modal"><div class="in" id="modalIn"></div></div>
 
 <script>
-const LABEL={available:"Available",dropped_off:"Dropped off",ready:"Ready",busy:"In use",attention:"Attention",offline:"Offline"};
+const LABEL={available:"Available",dropped_off:"Dropped off",ready:"Pickup",busy:"In use",attention:"Attention",offline:"Offline"};
 const SIZE={laptop:"Laptop / Tablet / Phone",desktop:"Desktop / All-in-One",oversized:"Oversized"};
 const SETTINGS=[
   ["business_name","Business name shown on the kiosk"],
@@ -311,6 +311,9 @@ async function loadDemo(){
         (3 laptop, 1 desktop, 1 oversized) with separate demo data. Your real lockers and their history aren't touched.</p>
       <p>Use the touchscreen as a customer would, and open the <a href="/sim" target="_blank">locker simulator</a>
         to open and close doors and put items in or take them out.</p>
+      <label style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
+        <input type="checkbox" id="autoplay" onchange="setAutoplay(this.checked)">
+        Auto-play: a virtual customer puts the device in (or takes it out) and closes the door a few seconds after a locker opens</label>
       ${demo.forced ? `<p class="muted">Demo mode is forced on by LOCKER_SIM=1 in /etc/smartlocker.env.</p>` :
         `<button class="b p" onclick="setDemo(false)">Switch back to real lockers</button>`}`
     : `
@@ -318,11 +321,15 @@ async function loadDemo(){
         this page to 5 virtual lockers with separate demo data. Switch back at any time; your real lockers, logs
         and settings are kept as they were.</p>
       <button class="b" onclick="setDemo(true)">Switch to demo mode</button>`;
+  if (on){ try { const st = await api("/api/staff/settings"); const cb=$("autoplay"); if (cb) cb.checked = st.demo_autoplay==="1"; } catch(e){} }
   const b=$("demoBanner");
   if (on){ b.style.display="block"; b.style.background="#eef4ff"; b.style.borderColor="#9dbbf0";
     b.innerHTML=`<b>Demo mode:</b> 5 virtual lockers, demo data only. <a href="/sim" target="_blank">Open the locker simulator</a>
       ${demo.forced?"":` · <a href="#" onclick="setDemo(false);return false">Switch back to real lockers</a>`}`; }
   else b.style.display="none";
+}
+async function setAutoplay(on){
+  try { await api("/api/staff/settings",{demo_autoplay: on?"1":"0"}); } catch(e){ alert(e.message); }
 }
 async function setDemo(on){
   const msg = on
@@ -390,6 +397,7 @@ async function loadLockers(){
     return `<div class="card s-${st}">
       <div class="hd"><span class="n">${l.id}</span><span>${l.needs_firmware?'<span class="pill p-attention">Needs firmware update</span> ':""}<span class="pill p-${st}">${LABEL[st]||st}</span></span></div>
       <div class="muted">${SIZE[l.size]||l.size}${l.enabled?"":" · <b>disabled</b>"}</div>
+      ${l.note?`<div style="color:var(--bad);font-size:14px;margin-top:6px"><b>Why:</b> ${esc(l.note)}</div>`:""}
       <div class="kv">
         ${l.ref?`<span>Drop-off ref:</span> ${esc(l.ref)}<br>`:""}
         ${l.customer_name?`<span>Customer:</span> ${esc(l.customer_name)} ${esc(l.customer_phone||"")}<br>`:""}

@@ -25,7 +25,7 @@ under Raspberry Pi OS (Ubuntu Server also works).
 - **Maintenance:** exit kiosk, restart kiosk, reboot, shut down
 
 **Web admin (any PC or phone on the shop network)**
-- **Live locker status:** available, dropped off, ready for pickup, needs attention, offline, needs firmware
+- **Live locker status:** available, dropped off, pickup, needs attention (with the reason), offline, needs firmware
 - **Locker actions:** load, retrieve, open, new PIN, set status, zero the scale, enable or disable, resize
 - **Drop-offs & pickups log** for up to a year, with totals and a CSV download
 - **Monthly email:** last month's log goes out on the 1st as a spreadsheet; the log is kept for 90 days
@@ -54,7 +54,7 @@ under Raspberry Pi OS (Ubuntu Server also works).
 
 **For testing and development**
 - **Demo mode:** switch the whole system to 5 virtual lockers and back from the admin page; demo data is kept separate from real lockers
-- **Locker simulator** page to open and close doors and load items in demo mode
+- **Locker simulator** page to open and close doors and load items in demo mode, plus optional **auto-play**: a virtual customer completes each drop-off and pickup by itself
 
 ## How it fits together
 
@@ -126,8 +126,11 @@ For unattended installs, add `-s -- --unattended` after `bash` to skip the quest
 On the admin page, go to **Settings → Demo mode → Switch to demo mode**. The whole system, kiosk included,
 switches to 5 virtual lockers (3 laptop, 1 desktop, 1 oversized):
 - The kiosk shows a **DEMO MODE** tag.
-- Open `http://lockers.local:8000/sim` on another computer to open and close doors and put items in or take
-  them out, while you use the touchscreen like a customer.
+- With **auto-play** on (the default), a virtual customer puts the device in, or takes it out, and closes the door
+  a few seconds after a locker opens, so each drop-off and pickup finishes by itself.
+- With auto-play off, open `http://lockers.local:8000/sim` on another computer to open and close doors and put
+  items in or take them out yourself. If a door is left open for 3 minutes, the locker goes to Attention, the same
+  as with real lockers.
 
 Demo mode keeps its own separate data. Your real lockers, logs and history aren't touched, and the demo starts
 with your admin password, settings and staff cards. **Switch back to real lockers** returns everything to how it
@@ -158,9 +161,9 @@ page once firmware is in `firmware/`.
 |---|---|
 | Available | Empty. Offered to customers for drop-off. |
 | Dropped off | A customer's device is inside. Staff: *Open & retrieve*. |
-| Ready | A repaired device is inside and the customer's PIN opens it. |
+| Pickup | A repaired device is inside and the customer's PIN opens it. |
 | In use | A door is open right now. |
-| Attention | Something didn't add up. For example: a drop-off door closed with nothing detected, something was left behind at pickup, a door was left open, or the power went out mid-use. Check the locker, then use *Set status*. |
+| Attention | Something didn't add up; the card says why. For example: a drop-off door closed with nothing detected, something was left behind at pickup, a door was left open, or the power went out mid-use. Check the locker, then use *Set status*. |
 | Offline | Its module isn't connected. Never offered to customers. |
 
 **Security notes**

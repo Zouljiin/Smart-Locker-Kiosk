@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.4
+
+- "Ready" is now called "Pickup" everywhere it's shown
+- Lockers in Attention show why (for example "Door left open during a drop-off"), in the web console and in kiosk staff mode
+- Demo mode auto-play: a virtual customer puts the device in or takes it out and closes the door, so demo drop-offs and pickups finish by themselves (on by default; switch off under Settings → Demo mode)
+
 ## 0.1.3
 
 - Kiosk: no mouse pointer on the touchscreen (invisible cursor theme, and taps never reveal it)

@@ -280,7 +280,7 @@ const TYPES = {
   oversized: {tag:"(Oversized)", label:"Gaming PC / Printer / Etc.", noun:"large devices",
               leave:"<b>Gaming PCs, printers and large devices:</b> leave <b>nothing but the device itself</b> (no cables or accessories)."},
 };
-const LABEL = {available:"Available", dropped_off:"Dropped off", ready:"Ready for pickup",
+const LABEL = {available:"Available", dropped_off:"Dropped off", ready:"Pickup",
                busy:"In use", attention:"Needs attention", offline:"Offline"};
 const SIZE_SHORT = {laptop:"Laptop", desktop:"Desktop", oversized:"Oversized"};
 
@@ -531,6 +531,7 @@ function lockerSheet(l){
   if (l.ref) info += `<span>Drop-off ref:</span> ${esc(l.ref)}<br>`;
   if (l.customer_name) info += `<span>Customer:</span> ${esc(l.customer_name)} ${esc(l.customer_phone||"")}<br>`;
   if (l.ticket) info += `<span>Ticket:</span> ${esc(l.ticket)}<br>`;
+  if (l.note) info += `<span style="color:#ff8a80">Why:</span> ${esc(l.note)}<br>`;
   info += `<span>Door:</span> ${l.door} &nbsp; <span>Weight:</span> ${l.weight_g==null?"—":Math.round(l.weight_g)+" g"}</div>`;
   const acts=[];
   if (l.needs_firmware) info += `<p class="sub" style="color:#ff8a80">This locker's firmware is too old for this kiosk version. It's out of service until it's updated on the admin page (Modules).</p>`;

@@ -26,6 +26,9 @@ log = logging.getLogger("service")
 OPEN_WAIT_S = 8        # time for the door to pop after an unlock pulse
 SETTLE_S = 2.0         # let the scale settle after the door closes
 FLOW_KEEP_S = 300      # finished flows are kept this long for the UI to read
+KIND_LABEL = {"dropoff": "a drop-off", "pickup": "a pickup", "load": "staff loading",
+              "retrieve": "staff retrieval", "open": "a staff opening", "release": "a locker switch"}
+DEMO_WEIGHT_G = {"laptop": 2200, "desktop": 9000, "oversized": 15000}
 
 
 class LockerError(Exception):
@@ -88,8 +91,8 @@ class Service:
         with db.tx() as c:
             rows = c.execute("SELECT id FROM lockers WHERE status='busy'").fetchall()
             for r in rows:
-                c.execute("UPDATE lockers SET status='attention', updated_at=? WHERE id=?",
-                          (time.time(), r["id"]))
+                c.execute("UPDATE lockers SET status='attention', note=?, updated_at=? WHERE id=?",
+                          ("The system restarted while this locker was in use", time.time(), r["id"]))
         for r in rows:
             db.log("recovered", r["id"], "App restarted during a door flow; check this locker")
         if config.SIMULATE:
@@ -130,6 +133,7 @@ class Service:
                     "proto": m["proto"] if m else r["module_proto"],
                     "customer_name": r["customer_name"], "customer_phone": r["customer_phone"],
                     "ticket": r["ticket"], "ref": r["ref"], "has_pin": bool(r["pin_hash"]),
+                    "note": r["note"] if r["status"] == "attention" else None,
                     "updated_at": r["updated_at"],
                     "flow": next((f.public() for f in self.flows.values()
                                   if f.locker_id == r["id"] and f.active), None),
@@ -293,12 +297,13 @@ class Service:
         with self.lock, db.tx() as c:
             self._locker_row(c, locker_id)
             if status == "available":
-                c.execute("UPDATE lockers SET status='available', customer_name=NULL, "
+                c.execute("UPDATE lockers SET status='available', note=NULL, customer_name=NULL, "
                           "customer_phone=NULL, ticket=NULL, ref=NULL, pin_hash=NULL, "
                           "updated_at=? WHERE id=?", (time.time(), locker_id))
             else:
-                c.execute("UPDATE lockers SET status=?, updated_at=? WHERE id=?",
-                          (status, time.time(), locker_id))
+                note = f"Marked by {actor}" if status == "attention" else None
+                c.execute("UPDATE lockers SET status=?, note=?, updated_at=? WHERE id=?",
+                          (status, note, time.time(), locker_id))
         db.log("status_set", locker_id, status, actor)
 
     # ------------------------------------------------------- flow actions
@@ -347,8 +352,25 @@ class Service:
     def _unlock(self, f):
         f.unlocked_at = time.time()
         ok = self.bus.unlock(self._uid_for(f.locker_id), db.get_int("unlock_pulse_ms"))
+        if config.SIMULATE and db.get_setting("demo_autoplay") == "1" and f.kind != "open":
+            threading.Timer(3.0, self._demo_customer, args=(f.id,)).start()
         if not ok:
             log.warning("unlock command failed for locker %s", f.locker_id)
+
+    def _demo_customer(self, flow_id):
+        """Demo mode: act like the person at the locker. Put a device in (drop-off,
+        staff load) or take it out (pickup, retrieval), then shut the door."""
+        f = self.flows.get(flow_id)
+        if not f or f.stage not in ("opening", "open"):
+            return
+        with db.tx() as c:
+            r = self._locker_row(c, f.locker_id)
+        uid = r["uid"]
+        if f.kind in ("dropoff", "load"):
+            self.bus.sim_set(uid, weight_g=DEMO_WEIGHT_G.get(r["size"], 2000))
+        elif f.kind in ("pickup", "retrieve", "release"):
+            self.bus.sim_set(uid, weight_g=0)
+        threading.Timer(2.0, lambda: self.bus.sim_set(uid, door="closed")).start()
 
     def _tick_loop(self):
         while True:
@@ -391,7 +413,8 @@ class Service:
                         f.stage, f.door_closed_at = "settling", now
                     elif now - f.door_opened_at > db.get_int("door_open_timeout_s"):
                         self._finish(f, "timeout", "attention",
-                                     "The door was left open. Staff have been alerted.")
+                                     "The door was left open. Staff have been alerted.",
+                                     note=f"Door left open during {KIND_LABEL.get(f.kind, f.kind)}")
                         db.log("door_left_open", f.locker_id, f.kind, f.actor)
                 elif f.stage == "settling":
                     if door == "open":
@@ -469,20 +492,23 @@ class Service:
                 prev = "attention"
             if prev == "attention" and not occupied:
                 prev = "available"
-            self._finish(f, "done", prev, "Door closed.", clear=(prev == "available"))
+            self._finish(f, "done", prev, "Door closed.", clear=(prev == "available"),
+                         note="Something was detected in a locker marked empty" if prev == "attention" else None)
             if not occupied:
                 self.bus.tare(uid)
 
-    def _finish(self, f, stage, status, message, clear=False):
+    def _finish(self, f, stage, status, message, clear=False, note=None):
         f.stage, f.message, f.finished_at = stage, message, time.time()
+        # staff-facing reason for Attention; cleared for any other status
+        note = (note or message) if status == "attention" else None
         with db.tx() as c:
             if clear:
-                c.execute("UPDATE lockers SET status=?, customer_name=NULL, customer_phone=NULL, "
+                c.execute("UPDATE lockers SET status=?, note=?, customer_name=NULL, customer_phone=NULL, "
                           "ticket=NULL, ref=NULL, pin_hash=NULL, updated_at=? WHERE id=?",
-                          (status, time.time(), f.locker_id))
+                          (status, note, time.time(), f.locker_id))
             else:
-                c.execute("UPDATE lockers SET status=?, updated_at=? WHERE id=?",
-                          (status, time.time(), f.locker_id))
+                c.execute("UPDATE lockers SET status=?, note=?, updated_at=? WHERE id=?",
+                          (status, note, time.time(), f.locker_id))
 
     def _on_hw_event(self, uid, event, data):
         if event == "online" and "fw" in data:

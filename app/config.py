@@ -63,6 +63,7 @@ DEFAULT_SETTINGS = {
     "staff_session_s": "120",         # kiosk staff mode idle timeout
     "business_name": "Smart Lockers",  # change on the admin Settings page
     "log_retention_days": "90",       # older log entries are deleted
+    "demo_autoplay": "1",             # demo mode: virtual customer loads/empties lockers by itself
     # monthly emailed log (Settings → Email on the admin page)
     "monthly_report_enabled": "0",
     "report_to": "",

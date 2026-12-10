@@ -85,6 +85,8 @@ def init():
             c.execute("ALTER TABLE lockers ADD COLUMN module_fw TEXT")
         if "module_proto" not in cols:
             c.execute("ALTER TABLE lockers ADD COLUMN module_proto INTEGER")
+        if "note" not in cols:   # why a locker needs attention, shown to staff
+            c.execute("ALTER TABLE lockers ADD COLUMN note TEXT")
         if new_demo and config.REAL_DB_PATH.exists():
             # Demo data starts with the real admin password, settings and staff
             # cards, so the same logins work. Lockers and history stay separate.
