@@ -64,6 +64,11 @@ DEFAULT_SETTINGS = {
     "business_name": "Smart Lockers",  # change on the admin Settings page
     "log_retention_days": "90",       # older log entries are deleted
     "demo_autoplay": "1",             # demo mode: virtual customer loads/empties lockers by itself
+    # branding
+    "show_staff_hint": "1",           # "Staff: tap your card" line on the kiosk start screen
+    "theme_primary": "#e53935",       # main buttons and highlights
+    "theme_secondary": "#212935",     # second button (Drop-off) and accents
+    "logo_file": "",                  # uploaded logo in DATA_DIR/branding (replaces the business name)
     # monthly emailed log (Settings → Email on the admin page)
     "monthly_report_enabled": "0",
     "report_to": "",
@@ -75,4 +80,6 @@ DEFAULT_SETTINGS = {
     "smtp_from": "",
 }
 TEXT_SETTINGS = {"business_name", "report_to", "smtp_host", "smtp_security", "smtp_user",
-                 "smtp_password", "smtp_from"}
+                 "smtp_password", "smtp_from", "theme_primary", "theme_secondary", "logo_file"}
+COLOR_SETTINGS = {"theme_primary", "theme_secondary"}
+BRANDING_DIR = DATA_DIR / "branding"

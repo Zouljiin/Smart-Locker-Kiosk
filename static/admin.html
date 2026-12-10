@@ -42,7 +42,17 @@
   button.b{font:inherit; font-size:13.5px; border:1px solid var(--line); background:#f7f8fa; color:var(--text);
     padding:6px 10px; border-radius:8px; cursor:pointer}
   button.b:hover{background:#eef1f5}
-  button.p{background:var(--accent); border-color:var(--accent); color:#fff} button.p:hover{background:#b72828}
+  button.p{background:var(--accent); border-color:var(--accent); color:var(--accent-text,#fff)} button.p:hover{filter:brightness(.92)}
+  .brandgrid{display:grid; grid-template-columns:minmax(300px,1fr) 500px; gap:20px; align-items:start}
+  @media (max-width:980px){ .brandgrid{grid-template-columns:1fr} }
+  .logobox{width:260px; height:90px; border:1px dashed #b8c2cf; border-radius:10px; display:flex; align-items:center;
+    justify-content:center; background:#0e1217; color:#9aa6b6; font-size:13px; overflow:hidden}
+  .logobox img{max-width:240px; max-height:76px; object-fit:contain}
+  .colorrow{display:flex; gap:8px; align-items:center; margin:6px 0}
+  .colorrow input[type=color]{width:46px; height:34px; padding:0; border:1px solid #cdd5df; border-radius:8px; background:#fff}
+  .colorrow input[type=text]{width:100px; font-family:monospace}
+  .preview{width:480px; height:288px; border-radius:12px; overflow:hidden; border:6px solid #111; box-shadow:0 4px 18px rgba(0,0,0,.25)}
+  .preview iframe{width:800px; height:480px; border:0; transform:scale(.6); transform-origin:0 0; pointer-events:none}
   button.d{color:var(--bad)}
   table{width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden}
   th,td{text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); font-size:14px; vertical-align:top}
@@ -145,7 +155,41 @@
 
   <section class="tab" id="t-settings">
     <h2>Settings</h2>
-    <h3 style="margin-top:0">Demo mode</h3>
+    <h3 style="margin-top:0">Branding</h3>
+    <div class="box">
+      <div class="brandgrid">
+        <div>
+          <b>Logo</b>
+          <p class="muted" style="margin:4px 0 8px">Shown in the top-left of the kiosk instead of the business name. PNG, JPG or WebP,
+            up to 2 MB. A wide logo with a transparent background works best on the dark screen.</p>
+          <div class="logobox" id="logoBox">No logo</div>
+          <div class="acts">
+            <button class="b" onclick="$('logoFile').click()">Upload logo…</button>
+            <button class="b d" id="logoRemove" onclick="removeLogo()">Remove logo</button>
+            <input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="uploadLogo(this)">
+          </div>
+          <b style="display:block;margin-top:16px">Colors</b>
+          <div class="colorrow"><input type="color" id="cPrimary" oninput="syncColor('Primary',this.value)">
+            <input type="text" id="tPrimary" maxlength="7" oninput="syncColor('Primary',this.value,true)"> <span>Primary: main buttons and highlights</span></div>
+          <div class="colorrow"><input type="color" id="cSecondary" oninput="syncColor('Secondary',this.value)">
+            <input type="text" id="tSecondary" maxlength="7" oninput="syncColor('Secondary',this.value,true)"> <span>Secondary: the Drop-off button and accents</span></div>
+          <p class="muted" style="font-size:13px;margin:4px 0 0">Text on buttons switches between light and dark automatically so it stays readable.
+            Locker status colors (green, yellow, blue, red) stay the same so their meaning is always clear.</p>
+          <label style="display:flex;gap:8px;align-items:center;margin-top:14px">
+            <input type="checkbox" id="staffHintCb"> Show "Staff: tap your card on the reader" on the kiosk start screen</label>
+          <div class="acts" style="margin-top:14px">
+            <button class="b p" onclick="saveBranding()">Save branding</button>
+            <button class="b" onclick="resetColors()">Reset colors</button>
+          </div>
+        </div>
+        <div>
+          <b>Kiosk preview</b>
+          <p class="muted" style="margin:4px 0 8px">Live view of the start screen. The touchscreen updates within a few seconds of saving.</p>
+          <div class="preview"><iframe id="kioskPreview" src="about:blank" tabindex="-1" title="Kiosk preview"></iframe></div>
+        </div>
+      </div>
+    </div>
+    <h3>Demo mode</h3>
     <div class="box" id="demoBox">Loading…</div>
     <h3>Software updates</h3>
     <div class="box" id="updBox">Loading…</div>
@@ -307,6 +351,52 @@ async function checkFwBanner(){
   } catch(e){}
 }
 
+// ------------------------------------------------------------- branding
+const DEFAULT_COLORS={Primary:"#e53935", Secondary:"#212935"};
+function textOn(hex){
+  const n=parseInt((hex||"#000000").slice(1),16), c=[n>>16&255, n>>8&255, n&255].map(v=>{v/=255; return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);});
+  return (0.2126*c[0]+0.7152*c[1]+0.0722*c[2]) > 0.4 ? "#111418" : "#ffffff";
+}
+function applyAdminTheme(b){
+  document.documentElement.style.setProperty("--accent", b.primary);
+  document.documentElement.style.setProperty("--accent-text", textOn(b.primary));
+}
+async function loadBranding(){
+  let b; try { b = await api("/api/kiosk/info"); } catch(e){ return; }
+  applyAdminTheme(b);
+  if (!$("logoBox")) return;
+  $("logoBox").innerHTML = b.logo_url ? `<img src="${esc(b.logo_url)}" alt="">` : "No logo";
+  $("logoRemove").disabled = !b.logo_url;
+  syncColor("Primary", b.primary); syncColor("Secondary", b.secondary);
+  $("staffHintCb").checked = b.show_staff_hint;
+  const pv=$("kioskPreview"); if (pv && pv.src.indexOf("/kiosk")<0) pv.src="/kiosk?preview=1";
+}
+function syncColor(which, v, fromText){
+  if (!/^#[0-9a-fA-F]{6}$/.test(v)) return;
+  $("c"+which).value=v.toLowerCase(); if (!fromText) $("t"+which).value=v.toLowerCase();
+}
+function resetColors(){ syncColor("Primary",DEFAULT_COLORS.Primary); syncColor("Secondary",DEFAULT_COLORS.Secondary); }
+async function saveBranding(){
+  try {
+    await api("/api/staff/settings", {theme_primary:$("cPrimary").value, theme_secondary:$("cSecondary").value,
+                                      show_staff_hint:$("staffHintCb").checked?"1":"0"});
+    await loadBranding(); $("kioskPreview").contentWindow.location.reload();
+  } catch(e){ alert(e.message); }
+}
+function uploadLogo(input){
+  const f=input.files[0]; input.value=""; if (!f) return;
+  if (f.size > 2*1024*1024){ alert("Logo files must be 2 MB or smaller."); return; }
+  const r=new FileReader();
+  r.onload=async()=>{ try { await api("/api/staff/branding/logo",{data:r.result}); await loadBranding(); $("kioskPreview").contentWindow.location.reload(); }
+                      catch(e){ alert(e.message); } };
+  r.readAsDataURL(f);
+}
+async function removeLogo(){
+  if (!confirm("Remove the logo? The kiosk will show the business name instead.")) return;
+  try { await api("/api/staff/branding/logo", null, "DELETE"); await loadBranding(); $("kioskPreview").contentWindow.location.reload(); }
+  catch(e){ alert(e.message); }
+}
+
 // ------------------------------------------------------------- demo mode
 let demo=null;
 async function loadDemo(){
@@ -352,7 +442,7 @@ async function setDemo(on){
 
 async function boot(){
   try { const m=await api("/api/staff/me"); $("me").textContent=m.name;
-    $("loginView").style.display="none"; $("appView").style.display="block"; show(tab); loadUpdates(false); loadDemo(); checkFwBanner(); setInterval(checkFwBanner, 60000); }
+    $("loginView").style.display="none"; $("appView").style.display="block"; show(tab); loadUpdates(false); loadDemo(); loadBranding(); checkFwBanner(); setInterval(checkFwBanner, 60000); }
   catch(e){ showLogin(); }
 }
 async function login(){
@@ -378,7 +468,7 @@ async function refresh(){
     if (tab==="modules") await loadModules();
     if (tab==="staff") await loadStaff();
     if (tab==="history") await loadHistory();
-    if (tab==="settings"){ loadUpdates(false); loadDemo(); return loadSettings(); }   // no auto-refresh while editing
+    if (tab==="settings"){ loadUpdates(false); loadDemo(); loadBranding(); return loadSettings(); }   // no auto-refresh while editing
   } catch(e){}
   timer=setTimeout(refresh, (tab==="history"||tab==="activity")?10000:3000);
 }

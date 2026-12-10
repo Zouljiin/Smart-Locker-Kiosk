@@ -189,6 +189,7 @@ if [[ "${ID:-}" == "ubuntu" ]]; then
 else
   say "Installing the kiosk display (Cage + Chromium)"
   DEBIAN_FRONTEND=noninteractive apt-get install -y cage
+  DEBIAN_FRONTEND=noninteractive apt-get install -y fonts-inter >/dev/null 2>&1 || true   # kiosk font
   DEBIAN_FRONTEND=noninteractive apt-get install -y chromium || \
     DEBIAN_FRONTEND=noninteractive apt-get install -y chromium-browser
   CHROMIUM="$(command -v chromium || command -v chromium-browser)"

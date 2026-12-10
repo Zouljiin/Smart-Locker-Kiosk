@@ -8,17 +8,24 @@
   :root{
     --bg:#0e1217; --panel:#181e26; --panel2:#212935; --line:#2c3644;
     --text:#f3f5f8; --muted:#9aa6b6; --accent:#e53935; --accent2:#ff5a52;
+    --accent-text:#fff; --second:#212935; --second-text:#f3f5f8;
     --ok:#2e9e5b; --warn:#f2a900; --info:#3d7bd9;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; touch-action:manipulation}
   body:not(.mouse) *{cursor:none !important}
   html,body{margin:0; height:100%; background:var(--bg); color:var(--text);
-    font-family:"Ubuntu","Segoe UI",Roboto,Helvetica,Arial,sans-serif; overflow:hidden; cursor:none}
+    font-family:"Inter","Ubuntu","Segoe UI",Roboto,"DejaVu Sans",Helvetica,Arial,sans-serif; overflow:hidden; cursor:none}
   body.mouse{cursor:default}
   .screen{position:absolute; inset:0; display:none; flex-direction:column; padding:18px 24px}
   .screen.active{display:flex}
   .top{display:flex; align-items:center; justify-content:space-between; min-height:44px}
   .brand{font-size:15px; color:var(--muted); letter-spacing:.3px}
+  #home .top{min-height:64px}
+  #home .brand{font-size:20px; font-weight:600; color:var(--text)}
+  #home .brand img{display:block; max-height:58px; max-width:320px; object-fit:contain}
+  #home .clock{font-size:40px; font-weight:800; color:var(--text); letter-spacing:.5px;
+    font-variant-numeric:tabular-nums; line-height:1}
+  #home .clock small{font-size:20px; font-weight:700; margin-left:4px; color:var(--muted)}
   .clock{font-size:15px; color:var(--muted)}
   h1{font-size:34px; margin:4px 0 6px; font-weight:700}
   h2{font-size:26px; margin:2px 0 6px; font-weight:700}
@@ -27,7 +34,8 @@
     cursor:inherit; transition:transform .06s, filter .1s}
   button:active{transform:scale(.97); filter:brightness(1.15)}
   button:disabled{opacity:.4}
-  .primary{background:var(--accent); color:#fff}
+  .primary{background:var(--accent); color:var(--accent-text)}
+  .secondary{background:var(--second); color:var(--second-text)}
   .back{background:transparent; color:var(--muted); font-size:18px; padding:8px 14px 8px 4px}
   .grow{flex:1}
 
@@ -144,10 +152,10 @@
     <p class="sub">What would you like to do today?</p>
     <div class="bigbtns">
       <button class="primary" onclick="go('pin')">Pickup<small>I have a PIN</small></button>
-      <button onclick="startDropoff()">Drop-off<small>Leave a device for repair</small></button>
+      <button class="secondary" onclick="startDropoff()">Drop-off<small>Leave a device for repair</small></button>
     </div>
   </div>
-  <div class="staffhint">Staff: tap your card on the reader</div>
+  <div class="staffhint" id="staffHint">Staff: tap your card on the reader</div>
 </section>
 
 <!-- PIN -------------------------------------------------------------->
@@ -312,8 +320,11 @@ async function api(path, body, method){
   return data;
 }
 function toast(t){ const el=$("toast"); el.textContent=t; el.style.display="block"; clearTimeout(el._t); el._t=setTimeout(()=>el.style.display="none",3000); }
-function tick(){ const d=new Date(); const s=d.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
-  document.querySelectorAll(".clock").forEach(e=>e.textContent=s); }
+function tick(){
+  const d=new Date(); let h=d.getHours(); const ap=h>=12?"PM":"AM"; h=h%12||12;
+  const t=h+":"+String(d.getMinutes()).padStart(2,"0");
+  document.querySelectorAll(".clock").forEach(e=>{ e.innerHTML = e.id==="clock" ? `${t}<small>${ap}</small>` : `${t} ${ap}`; });
+}
 setInterval(tick, 5000); tick();
 
 function go(name, opts={}){
@@ -337,8 +348,26 @@ document.addEventListener("pointerdown", bumpIdle, true);
 document.addEventListener("pointermove", e=>{ if (e.pointerType==="mouse" && (e.movementX||e.movementY)) document.body.classList.add("mouse"); });
 document.addEventListener("pointerdown", e=>{ if (e.pointerType!=="mouse") document.body.classList.remove("mouse"); }, true);
 
+// Branding: logo (replaces the business name) and theme colors, with text
+// colors picked automatically so labels stay readable on any color.
+function textOn(hex){
+  const n=parseInt((hex||"#000000").slice(1),16), c=[n>>16&255, n>>8&255, n&255].map(v=>{v/=255; return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);});
+  return (0.2126*c[0]+0.7152*c[1]+0.0722*c[2]) > 0.4 ? "#111418" : "#ffffff";
+}
+let brandKey="";
+function applyBranding(b){
+  const key=[b.logo_url,b.business_name,b.primary,b.secondary,b.show_staff_hint].join("|");
+  if (key===brandKey) return; brandKey=key;
+  const r=document.documentElement.style;
+  r.setProperty("--accent", b.primary); r.setProperty("--accent2", b.primary); r.setProperty("--accent-text", textOn(b.primary));
+  r.setProperty("--second", b.secondary); r.setProperty("--second-text", textOn(b.secondary));
+  const el=$("brand"); el.innerHTML="";
+  if (b.logo_url){ const img=document.createElement("img"); img.src=b.logo_url; img.alt=b.business_name||""; el.appendChild(img); }
+  else el.textContent=b.business_name||"";
+  $("staffHint").style.visibility = b.show_staff_hint ? "visible" : "hidden";
+}
 async function refreshInfo(){
-  try { info = await api("/api/kiosk/info"); $("brand").textContent = info.business_name || "";
+  try { info = await api("/api/kiosk/info"); applyBranding(info);
         $("demoTag").style.display = info.demo ? "block" : "none"; } catch(e){}
 }
 setInterval(()=>{ if (state.screen==="home") refreshInfo(); }, 5000);

@@ -98,9 +98,20 @@ class CardIn(BaseModel):
     card: str
 
 
-@app.get("/api/kiosk/info", dependencies=[Depends(kiosk_only)])
+def _branding():
+    s = db.all_settings()
+    logo = s.get("logo_file") or ""
+    return {"business_name": s.get("business_name", ""),
+            "logo_url": f"/branding/logo?v={logo}" if logo and (config.BRANDING_DIR / logo).exists() else "",
+            "primary": s.get("theme_primary") or config.DEFAULT_SETTINGS["theme_primary"],
+            "secondary": s.get("theme_secondary") or config.DEFAULT_SETTINGS["theme_secondary"],
+            "show_staff_hint": s.get("show_staff_hint", "1") == "1"}
+
+
+# Read-only (no lockers can be opened from it), so the web console can show a live preview.
+@app.get("/api/kiosk/info")
 def kiosk_info():
-    return {"business_name": db.get_setting("business_name"),
+    return {**_branding(),
             "sizes": config.SIZES,
             "available": svc.availability(),
             "pin_length": db.get_int("pin_length"),
@@ -434,6 +445,67 @@ def staff_updates_install(name: str = Depends(staff)):
     return {"ok": True}
 
 
+# ---- branding
+LOGO_TYPES = {b"\x89PNG\r\n\x1a\n": "png", b"\xff\xd8\xff": "jpg"}
+LOGO_MAX_BYTES = 2 * 1024 * 1024
+
+
+def _logo_ext(data):
+    for magic, ext in LOGO_TYPES.items():
+        if data.startswith(magic):
+            return ext
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "webp"
+    return None
+
+
+class LogoIn(BaseModel):
+    data: str          # base64 image
+
+
+@app.get("/branding/logo")
+def branding_logo():
+    name = db.get_setting("logo_file") or ""
+    path = config.BRANDING_DIR / name
+    if not name or not path.exists():
+        raise HTTPException(404)
+    return FileResponse(path, headers={"Cache-Control": "public, max-age=31536000, immutable",
+                                       "X-Content-Type-Options": "nosniff"})
+
+
+@app.post("/api/staff/branding/logo")
+def staff_logo_upload(body: LogoIn, name: str = Depends(staff)):
+    import base64
+    try:
+        data = base64.b64decode(body.data.split(",", 1)[-1], validate=True)
+    except Exception:
+        raise HTTPException(400, "That file couldn't be read")
+    if len(data) > LOGO_MAX_BYTES:
+        raise HTTPException(400, "Logo files must be 2 MB or smaller")
+    ext = _logo_ext(data)
+    if not ext:
+        raise HTTPException(400, "Please upload a PNG, JPG or WebP image")
+    config.BRANDING_DIR.mkdir(parents=True, exist_ok=True)
+    fname = f"logo-{int(time.time())}.{ext}"
+    (config.BRANDING_DIR / fname).write_bytes(data)
+    old = db.get_setting("logo_file") or ""
+    db.set_setting("logo_file", fname)
+    if old and old != fname:
+        (config.BRANDING_DIR / old).unlink(missing_ok=True)
+    db.log("logo_uploaded", None, fname, name)
+    return _branding()
+
+
+@app.delete("/api/staff/branding/logo")
+def staff_logo_delete(name: str = Depends(staff)):
+    old = db.get_setting("logo_file") or ""
+    db.set_setting("logo_file", "")
+    if old:
+        (config.BRANDING_DIR / old).unlink(missing_ok=True)
+    db.log("logo_removed", None, "", name)
+    return _branding()
+
+
 # ---- maintenance (kiosk staff mode only)
 @app.post("/api/staff/system/{action}", dependencies=[Depends(kiosk_only)])
 def staff_system(action: str, name: str = Depends(staff)):
@@ -462,6 +534,12 @@ def staff_settings_save(body: dict, name: str = Depends(staff)):
             continue
         if k == "smtp_password" and v == "********":
             continue   # unchanged
+        if k == "logo_file":
+            continue   # only changed through the logo upload
+        if k in config.COLOR_SETTINGS:
+            import re
+            if not re.fullmatch(r"#[0-9a-fA-F]{6}", str(v)):
+                raise HTTPException(400, f"{k} must be a color like #e53935")
         if k not in config.TEXT_SETTINGS:
             try:
                 if int(v) < 0:

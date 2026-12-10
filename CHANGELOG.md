@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0
+
+- Branding (web console → Settings → Branding):
+  - upload a logo (PNG, JPG or WebP) to show in the kiosk's top-left instead of the business name
+  - primary and secondary colors theme the kiosk and the web console; button text switches light/dark automatically for readability
+  - live kiosk preview
+- Kiosk start screen: large bold 12-hour clock, nicer font (Inter), and a setting to hide the "Staff: tap your card" line
+
 ## 0.1.9
 
 - "Did you forget something?": if a customer shuts the door within 60 seconds of a pickup with something still inside, the locker pops open again (once) and the kiosk shows the locker number with a reminder to take all their items. Closed later than that, it stays locked as Pickup with the same PIN, so nothing is left standing open.
