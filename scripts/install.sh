@@ -49,7 +49,9 @@ if [[ $UNATTENDED == 0 ]]; then
     echo "  A few questions, then the install runs on its own (about 10 minutes)."
     echo
     ask SET_NAME "Business name to show on the kiosk" "Smart Lockers"
-    ask SET_HOST "Network name for this Pi (the admin page will be at http://NAME.local:8000/admin)" "lockers"
+    CUR_HOST=$(hostname)
+    [[ "$CUR_HOST" == "raspberrypi" || "$CUR_HOST" == "ubuntu" ]] && CUR_HOST=lockers
+    ask SET_HOST "Network name for this Pi (the web console will be at http://NAME.local:8000/admin)" "$CUR_HOST"
     SET_HOST=$(echo "$SET_HOST" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9-')
     [[ -n "$SET_HOST" ]] || SET_HOST=lockers
     echo
@@ -73,7 +75,7 @@ if [[ $UNATTENDED == 0 ]]; then
     echo
     echo "  Ready to install:"
     echo "    Business name:  $SET_NAME"
-    echo "    Network name:   $SET_HOST  (admin page: http://$SET_HOST.local:8000/admin)"
+    echo "    Network name:   $SET_HOST  (web console: http://$SET_HOST.local:8000/admin)"
     echo "    Lockers:        $([[ $SET_SIM == 1 ]] && echo "demo mode (5 virtual lockers)" || echo "real locker modules")"
     echo "    Monthly email:  $([[ $SET_EMAIL == 1 ]] && echo "to $EMAIL_TO" || echo "set up later")"
     ask_yn "Install now?" Y || { echo "Cancelled. Nothing was changed."; exit 0; }
@@ -85,6 +87,7 @@ apt-get update
 DEBIAN_FRONTEND=noninteractive apt-get install -y python3 python3-venv python3-pip rsync curl unzip polkitd || \
   DEBIAN_FRONTEND=noninteractive apt-get install -y python3 python3-venv python3-pip rsync curl unzip policykit-1
 
+if [[ -n "$SET_HOST" && "${SET_HOST,,}" == "$(hostname | tr 'A-Z' 'a-z')" ]]; then SET_HOST="$(hostname)"; fi
 if [[ -n "$SET_HOST" && "$SET_HOST" != "$(hostname)" ]]; then
   say "Naming this Pi '$SET_HOST' on the network"
   if command -v raspi-config >/dev/null; then
@@ -208,21 +211,32 @@ fi
 if [[ "${SMARTLOCKER_UPDATE:-0}" == 1 ]]; then exit 0; fi   # running from the updater
 
 say "Done"
-IP=$(hostname -I | awk '{print $1}')
+PORT_NOW=$(grep -E '^LOCKER_PORT=' "$ENV_FILE" | cut -d= -f2); PORT_NOW=${PORT_NOW:-8000}
 HOSTNAME_NOW="${SET_HOST:-$(hostname)}"
-echo "Touchscreen: shows the locker kiosk after a reboot."
-echo "Admin page:  http://$HOSTNAME_NOW.local:8000/admin   (or http://$IP:8000/admin)"
+IPS=$(hostname -I 2>/dev/null | tr ' ' '\n' | grep -E '^[0-9]+\.' || true)
+printf '\n\033[1mSmart Locker Kiosk is installed.\033[0m\n\n'
+echo "  Web console (open in a browser on any computer or phone on this network):"
+printf '    \033[1mhttp://%s.local:%s/admin\033[0m\n' "$HOSTNAME_NOW" "$PORT_NOW"
+for ip in $IPS; do printf '    \033[1mhttp://%s:%s/admin\033[0m\n' "$ip" "$PORT_NOW"; done
+if [[ -n "$SET_HOST" && "${NEED_REBOOT:-0}" == 1 && "$SET_HOST" != "$(cat /proc/sys/kernel/hostname 2>/dev/null)" ]]; then
+  echo "    (the $HOSTNAME_NOW.local address starts working after the reboot; the IP address works now)"
+fi
+[[ -n "$IPS" ]] || echo "    (no network address found yet; check the Pi's network connection)"
+echo
+echo "  Touchscreen: shows the locker kiosk after a reboot."
 if ! app_cli has-password >/dev/null 2>&1; then
   echo
-  echo "Next: set the admin page password:   sudo smartlocker set-password"
+  echo "  Next: set the web console password:   sudo smartlocker set-password"
 fi
 if [[ -f "$DATA_DIR/demo-mode" ]]; then
   echo
-  echo "Demo mode is on: open http://$HOSTNAME_NOW.local:8000/sim to drive the 5 virtual lockers."
-  echo "When your real lockers are connected, switch it off on the admin page (Settings -> Demo mode)."
+  echo "  Demo mode is on. Drive the 5 virtual lockers at:"
+  printf '    http://%s.local:%s/sim\n' "$HOSTNAME_NOW" "$PORT_NOW"
+  for ip in $IPS; do printf '    http://%s:%s/sim\n' "$ip" "$PORT_NOW"; done
+  echo "  When your real lockers are connected, switch it off in the web console (Settings -> Demo mode)."
 fi
 echo
-echo "Staff cards: tap a new card on the kiosk, then add it on the admin page (Staff cards)."
+echo "  Staff cards: tap a new card on the kiosk, then add it in the web console (Staff cards)."
 if [[ "${NEED_REBOOT:-0}" == 1 ]]; then
   echo
   if [[ $UNATTENDED == 0 ]] && ask_yn "Reboot now to start the kiosk?" Y; then
