@@ -1,28 +1,33 @@
-# Builds the installable package when a version tag is pushed:
-#   1. set __version__ in app/__init__.py (e.g. "0.2.0") and commit
-#   2. git tag v0.2.0 && git push origin v0.2.0
+# Builds and attaches the installable package to each published GitHub release.
+# To release:
+#   1. set __version__ in app/__init__.py (e.g. "0.2.0"), add a "## 0.2.0" section to CHANGELOG.md, commit, push
+#   2. on GitHub: Releases -> Draft a new release -> tag "v0.2.0" (create on publish) -> Publish
 # Lockers check this repo's latest release for updates.
 name: Release
 
 on:
-  push:
-    tags: ["v*"]
+  release:
+    types: [published]
 
 permissions:
   contents: write
 
 jobs:
-  release:
+  package:
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event.release.tag_name }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
 
       - name: Check the tag matches the app version
         run: |
-          TAG="${GITHUB_REF_NAME#v}"
           APP=$(python3 -c 'import re;print(re.search(r"__version__ = \"(.+?)\"", open("app/__init__.py").read()).group(1))')
-          if [ "$TAG" != "$APP" ]; then
-            echo "::error::Tag v$TAG doesn't match __version__ $APP in app/__init__.py"; exit 1
+          if [ "${TAG#v}" != "$APP" ]; then
+            echo "::error::Release tag $TAG doesn't match __version__ $APP in app/__init__.py"; exit 1
           fi
 
       - name: Build package
@@ -34,11 +39,11 @@ jobs:
           sha256sum smartlocker.zip > smartlocker.zip.sha256
           cat smartlocker.zip.sha256
 
-      - name: Publish release
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Attach package to the release
+        run: gh release upload "$TAG" smartlocker.zip smartlocker.zip.sha256 --clobber
+
+      - name: Use the changelog as release notes if none were written
+        if: ${{ github.event.release.body == '' }}
         run: |
-          NOTES=$(awk -v v="## ${GITHUB_REF_NAME#v}" '$0 ~ "^## " {p = ($0 ~ v)} p' CHANGELOG.md | tail -n +2)
-          [ -n "$NOTES" ] || NOTES="Release ${GITHUB_REF_NAME}"
-          gh release create "$GITHUB_REF_NAME" smartlocker.zip smartlocker.zip.sha256 \
-            --title "$GITHUB_REF_NAME" --notes "$NOTES"
+          NOTES=$(awk -v v="## ${TAG#v}" '$0 ~ "^## " {p = ($0 ~ v)} p' CHANGELOG.md | tail -n +2)
+          [ -z "$NOTES" ] || gh release edit "$TAG" --notes "$NOTES"

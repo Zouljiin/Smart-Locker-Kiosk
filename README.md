@@ -177,14 +177,12 @@ sudo smartlocker status
 
 ## Releasing a new version (maintainers)
 
-1. Update `__version__` in `app/__init__.py` (e.g. `0.2.0`) and add a `## 0.2.0` section to `CHANGELOG.md`.
-2. Commit, then tag and push:
-   ```
-   git tag v0.2.0
-   git push origin main v0.2.0
-   ```
-3. GitHub Actions builds `smartlocker.zip` and its `.sha256`, and publishes the release using the changelog
-   section as release notes. Every locker sees it within a day, or immediately with **Check for updates**.
+1. Update `__version__` in `app/__init__.py` (e.g. `0.2.0`), add a `## 0.2.0` section to `CHANGELOG.md`,
+   then commit and push to `main`.
+2. On GitHub, go to **Releases → Draft a new release**, type the tag `v0.2.0` (choose *Create new tag on publish*,
+   target `main`), and click **Publish release**. Leave the description empty to use the changelog section.
+3. GitHub Actions builds `smartlocker.zip` and its `.sha256` and attaches them to the release, in about a minute.
+   Every locker sees it within a day, or immediately with **Check for updates**.
 
 To run your own fork, set `LOCKER_UPDATE_REPO=<you>/<repo>` in `/etc/smartlocker.env` so lockers take
 updates from your releases.
