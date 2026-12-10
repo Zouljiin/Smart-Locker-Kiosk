@@ -6,7 +6,15 @@
 <title>Locker Admin</title>
 <style>
   :root{--bg:#f4f6f9; --panel:#fff; --line:#e1e6ee; --text:#1b2330; --muted:#6b7686; --accent:#d32f2f;
-    --ok:#2e9e5b; --warn:#c98a00; --info:#2f6fd0; --bad:#d32f2f}
+    --ok:#2e9e5b; --warn:#c98a00; --info:#2f6fd0; --bad:#d32f2f;
+    --btn:#f7f8fa; --btn-h:#eef1f5; --th:#f0f3f7; --inp:#fff; --inp-b:#cdd5df; --kv:#333; --pre:#f4f6f9;
+    --n-bad-bg:#fdecec; --n-warn-bg:#fff8e1; --n-warn-b:#e3c46a; --n-info-bg:#eef4ff; --n-info-b:#9dbbf0;
+    --row-warn:#fff6e5; --note:#9a6700; --link:#1a56c4}
+  html[data-theme=dark]{--bg:#0f1318; --panel:#181e26; --line:#2c3644; --text:#e6ebf1; --muted:#97a3b3;
+    --btn:#222a35; --btn-h:#2b3542; --th:#1f2630; --inp:#121820; --inp-b:#3a4554; --kv:#cfd8e3; --pre:#121820;
+    --n-bad-bg:#3a1a1c; --n-warn-bg:#352c12; --n-warn-b:#7a6324; --n-info-bg:#14243c; --n-info-b:#2f4f80;
+    --row-warn:#2e2614; --note:#e0a83a; --link:#7fb0ff; color-scheme:dark}
+  a{color:var(--link)}
   *{box-sizing:border-box}
   body{margin:0; background:var(--bg); color:var(--text); font:15px/1.45 "Ubuntu","Segoe UI",Roboto,Arial,sans-serif}
   header{background:#141a22; color:#fff; padding:12px 20px; display:flex; align-items:center; gap:18px; flex-wrap:wrap}
@@ -37,38 +45,44 @@
   .s-busy{border-top-color:#7a6fd0} .p-busy{background:#7a6fd0}
   .s-attention{border-top-color:var(--bad)} .p-attention{background:var(--bad)}
   .s-offline{border-top-color:#9aa3ad; opacity:.75} .p-offline{background:#9aa3ad}
-  .kv{font-size:14px; margin:8px 0; color:#333} .kv span{color:var(--muted)}
+  .kv{font-size:14px; margin:8px 0; color:var(--kv)} .kv span{color:var(--muted)}
   .acts{display:flex; flex-wrap:wrap; gap:6px; margin-top:10px}
-  button.b{font:inherit; font-size:13.5px; border:1px solid var(--line); background:#f7f8fa; color:var(--text);
+  button.b{font:inherit; font-size:13.5px; border:1px solid var(--line); background:var(--btn); color:var(--text);
     padding:6px 10px; border-radius:8px; cursor:pointer}
-  button.b:hover{background:#eef1f5}
+  button.b:hover{background:var(--btn-h)}
   button.p{background:var(--accent); border-color:var(--accent); color:var(--accent-text,#fff)} button.p:hover{filter:brightness(.92)}
   .brandgrid{display:grid; grid-template-columns:minmax(300px,1fr) 500px; gap:20px; align-items:start}
   @media (max-width:980px){ .brandgrid{grid-template-columns:1fr} }
   .logobox{width:260px; height:90px; border:1px dashed #b8c2cf; border-radius:10px; display:flex; align-items:center;
     justify-content:center; background:#0e1217; color:#9aa6b6; font-size:13px; overflow:hidden}
   .logobox img{max-width:240px; max-height:76px; object-fit:contain}
+  .logobox.light{background:#f3f5f8; color:#5b6676}
   .colorrow{display:flex; gap:8px; align-items:center; margin:6px 0}
-  .colorrow input[type=color]{width:46px; height:34px; padding:0; border:1px solid #cdd5df; border-radius:8px; background:#fff}
+  .seg{display:flex; gap:6px; flex-wrap:wrap}
+  .seg label{display:flex; gap:6px; align-items:center; border:1px solid var(--line); background:var(--btn);
+    padding:6px 12px; border-radius:8px; cursor:pointer; font-size:14px}
+  .seg label:has(input:checked){border-color:var(--accent); box-shadow:0 0 0 1px var(--accent) inset}
+  .seg input{margin:0}
+  .colorrow input[type=color]{width:46px; height:34px; padding:0; border:1px solid var(--inp-b); border-radius:8px; background:var(--inp)}
   .colorrow input[type=text]{width:100px; font-family:monospace}
   .preview{width:480px; height:288px; border-radius:12px; overflow:hidden; border:6px solid #111; box-shadow:0 4px 18px rgba(0,0,0,.25)}
   .preview iframe{width:800px; height:480px; border:0; transform:scale(.6); transform-origin:0 0; pointer-events:none}
   button.d{color:var(--bad)}
-  table{width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden}
+  table{width:100%; border-collapse:collapse; background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden}
   th,td{text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); font-size:14px; vertical-align:top}
-  th{background:#f0f3f7; font-weight:600}
-  input,select{font:inherit; padding:7px 9px; border:1px solid #cdd5df; border-radius:8px; background:#fff}
+  th{background:var(--th); font-weight:600}
+  input,select{font:inherit; padding:7px 9px; border:1px solid var(--inp-b); border-radius:8px; background:var(--inp); color:var(--text)}
   .form{display:flex; gap:8px; flex-wrap:wrap; align-items:end}
   .form label{display:flex; flex-direction:column; font-size:13px; color:var(--muted); gap:3px}
-  .box{background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:14px}
+  .box{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:14px}
   .modal{position:fixed; inset:0; background:rgba(10,15,25,.5); display:none; align-items:center; justify-content:center; z-index:9}
   .modal.on{display:flex}
-  .modal .in{background:#fff; border-radius:14px; padding:20px; width:min(460px,94vw); max-height:90vh; overflow:auto}
+  .modal .in{background:var(--panel); border-radius:14px; padding:20px; width:min(460px,94vw); max-height:90vh; overflow:auto}
   .pin{font-size:46px; font-weight:800; letter-spacing:6px; text-align:center; margin:10px 0}
-  .login{max-width:360px; margin:60px auto; background:#fff; border:1px solid var(--line); border-radius:14px; padding:24px}
+  .login{max-width:360px; margin:60px auto; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:24px}
   .login input{width:100%; margin:6px 0 12px}
   .err{color:var(--bad); min-height:20px}
-  pre{white-space:pre-wrap; font-size:12px; background:#f4f6f9; padding:8px; border-radius:8px; max-height:200px; overflow:auto}
+  pre{white-space:pre-wrap; font-size:12px; background:var(--pre); padding:8px; border-radius:8px; max-height:200px; overflow:auto}
   .legend{display:flex; gap:12px; flex-wrap:wrap; font-size:13px; margin-bottom:12px}
 </style>
 </head>
@@ -159,15 +173,49 @@
     <div class="box">
       <div class="brandgrid">
         <div>
+          <b>Look</b>
+          <div class="seg" style="margin:6px 0 4px">
+            <label><input type="radio" name="brandMode" value="1"> Branded</label>
+            <label><input type="radio" name="brandMode" value="0"> Default</label>
+          </div>
+          <p class="muted" style="font-size:13px;margin:0 0 14px">Default shows the standard colors and the business name. Your logo and colors below are kept,
+            so you can switch back to Branded at any time.</p>
+          <b>Appearance</b>
+          <div class="seg" style="margin:6px 0 4px">
+            <label><input type="radio" name="themeMode" value="dark"> Dark</label>
+            <label><input type="radio" name="themeMode" value="light"> Light</label>
+            <label><input type="radio" name="themeMode" value="auto"> Automatic by time of day</label>
+          </div>
+          <div id="autoTimes" class="form" style="margin:6px 0 4px">
+            <label>Light from<input type="time" id="lightFrom"></label>
+            <label>until<input type="time" id="lightUntil"></label>
+            <span class="muted" style="font-size:13px;align-self:center">and dark the rest of the day</span>
+          </div>
+          <p class="muted" style="font-size:13px;margin:0 0 14px">Applies to the kiosk and this web console.</p>
           <b>Logo</b>
           <p class="muted" style="margin:4px 0 8px">Shown in the top-left of the kiosk instead of the business name. PNG, JPG or WebP,
             up to 2 MB. A wide logo with a transparent background works best on the dark screen.</p>
-          <div class="logobox" id="logoBox">No logo</div>
-          <div class="acts">
-            <button class="b" onclick="$('logoFile').click()">Upload logo…</button>
-            <button class="b d" id="logoRemove" onclick="removeLogo()">Remove logo</button>
-            <input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="uploadLogo(this)">
+          <div style="display:flex;gap:14px;flex-wrap:wrap">
+            <div>
+              <div class="muted" style="font-size:13px;margin-bottom:4px">Main logo (dark theme)</div>
+              <div class="logobox" id="logoBox">No logo</div>
+              <div class="acts">
+                <button class="b" onclick="$('logoFile').click()">Upload…</button>
+                <button class="b d" id="logoRemove" onclick="removeLogo('')">Remove</button>
+                <input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="uploadLogo(this,'')">
+              </div>
+            </div>
+            <div>
+              <div class="muted" style="font-size:13px;margin-bottom:4px">Light theme logo (optional)</div>
+              <div class="logobox light" id="logoBoxLight">Uses the main logo</div>
+              <div class="acts">
+                <button class="b" onclick="$('logoFileLight').click()">Upload…</button>
+                <button class="b d" id="logoRemoveLight" onclick="removeLogo('light')">Remove</button>
+                <input type="file" id="logoFileLight" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="uploadLogo(this,'light')">
+              </div>
+            </div>
           </div>
+          <p class="muted" style="font-size:13px;margin:6px 0 0">If your logo has light-colored text, add a version with dark text for the light theme.</p>
           <b style="display:block;margin-top:16px">Colors</b>
           <div class="colorrow"><input type="color" id="cPrimary" oninput="syncColor('Primary',this.value)">
             <input type="text" id="tPrimary" maxlength="7" oninput="syncColor('Primary',this.value,true)"> <span>Primary: main buttons and highlights</span></div>
@@ -307,14 +355,14 @@ function fwNotice(u){
   const list=a=>a.map(n=>"locker "+n).join(", ");
   let h="";
   if (f.breaking){
-    h+=`<div style="border:2px solid var(--bad);background:#fdecec;border-radius:10px;padding:10px 12px;margin-top:10px">
+    h+=`<div style="border:2px solid var(--bad);background:var(--n-bad-bg);border-radius:10px;padding:10px 12px;margin-top:10px">
       <b style="color:var(--bad)">Breaking change for lockers.</b> After this update, ${list(f.breaking_lockers)}
       ${f.breaking_lockers.length>1?"are":"is"} taken out of service. They aren't offered to customers, and PIN pickups are sent to staff,
       until you update ${f.breaking_lockers.length>1?"their":"its"} firmware on the Modules page.
       Plan the update for a quiet time, and make sure no customer is waiting to pick up from ${f.breaking_lockers.length>1?"those lockers":"that locker"}.</div>`;
   }
   if (f.included || f.lockers_behind.length){
-    h+=`<div style="border:1px solid #e3c46a;background:#fff8e1;border-radius:10px;padding:10px 12px;margin-top:10px">
+    h+=`<div style="border:1px solid var(--n-warn-b);background:var(--n-warn-bg);border-radius:10px;padding:10px 12px;margin-top:10px">
       <b>Includes locker firmware v${esc(f.version)}.</b>
       ${f.lockers_behind.length ? `${list(f.lockers_behind)} will need updating.` : "Your lockers are already on this version."}
       Lockers are only updated when you choose to, from the Modules page.
@@ -357,20 +405,43 @@ function textOn(hex){
   const n=parseInt((hex||"#000000").slice(1),16), c=[n>>16&255, n>>8&255, n&255].map(v=>{v/=255; return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);});
   return (0.2126*c[0]+0.7152*c[1]+0.0722*c[2]) > 0.4 ? "#111418" : "#ffffff";
 }
+function themeFor(b, now){
+  if (b.theme_mode!=="auto") return b.theme_mode==="light" ? "light" : "dark";
+  const m=now.getHours()*60+now.getMinutes();
+  const t=s=>{ const [h,mm]=(s||"07:00").split(":").map(Number); return h*60+mm; };
+  const x=t(b.light_from), z=t(b.light_until);
+  return (x<=z ? (m>=x && m<z) : (m>=x || m<z)) ? "light" : "dark";
+}
+let adminBrand=null;
 function applyAdminTheme(b){
+  adminBrand=b;
   document.documentElement.style.setProperty("--accent", b.primary);
   document.documentElement.style.setProperty("--accent-text", textOn(b.primary));
+  document.documentElement.dataset.theme = themeFor(b, new Date());
 }
+setInterval(()=>{ if (adminBrand) document.documentElement.dataset.theme = themeFor(adminBrand, new Date()); }, 30000);
 async function loadBranding(){
   let b; try { b = await api("/api/kiosk/info"); } catch(e){ return; }
   applyAdminTheme(b);
   if (!$("logoBox")) return;
-  $("logoBox").innerHTML = b.logo_url ? `<img src="${esc(b.logo_url)}" alt="">` : "No logo";
-  $("logoRemove").disabled = !b.logo_url;
-  syncColor("Primary", b.primary); syncColor("Secondary", b.secondary);
+  $("logoBox").innerHTML = b.saved_logo_url ? `<img src="${esc(b.saved_logo_url)}" alt="">` : "No logo";
+  $("logoRemove").disabled = !b.saved_logo_url;
+  $("logoBoxLight").innerHTML = b.saved_logo_light_url ? `<img src="${esc(b.saved_logo_light_url)}" alt="">`
+    : (b.saved_logo_url ? `<img src="${esc(b.saved_logo_url)}" alt="" style="opacity:.55">` : "Uses the main logo");
+  $("logoRemoveLight").disabled = !b.saved_logo_light_url;
+  syncColor("Primary", b.saved_primary); syncColor("Secondary", b.saved_secondary);
   $("staffHintCb").checked = b.show_staff_hint;
+  document.querySelector(`input[name=brandMode][value="${b.branded?1:0}"]`).checked = true;
+  document.querySelector(`input[name=themeMode][value="${b.theme_mode}"]`).checked = true;
+  $("lightFrom").value = b.light_from; $("lightUntil").value = b.light_until;
+  showAutoTimes();
   const pv=$("kioskPreview"); if (pv && pv.src.indexOf("/kiosk")<0) pv.src="/kiosk?preview=1";
 }
+function showAutoTimes(){
+  const sel=document.querySelector("input[name=themeMode]:checked");
+  $("autoTimes").style.visibility = sel && sel.value==="auto" ? "visible" : "hidden";
+}
+document.addEventListener("change", e=>{ if (e.target.name==="themeMode") showAutoTimes(); });
 function syncColor(which, v, fromText){
   if (!/^#[0-9a-fA-F]{6}$/.test(v)) return;
   $("c"+which).value=v.toLowerCase(); if (!fromText) $("t"+which).value=v.toLowerCase();
@@ -379,21 +450,28 @@ function resetColors(){ syncColor("Primary",DEFAULT_COLORS.Primary); syncColor("
 async function saveBranding(){
   try {
     await api("/api/staff/settings", {theme_primary:$("cPrimary").value, theme_secondary:$("cSecondary").value,
-                                      show_staff_hint:$("staffHintCb").checked?"1":"0"});
+                                      show_staff_hint:$("staffHintCb").checked?"1":"0",
+                                      branding_enabled:document.querySelector("input[name=brandMode]:checked").value,
+                                      theme_mode:document.querySelector("input[name=themeMode]:checked").value,
+                                      light_from:$("lightFrom").value||"07:00", light_until:$("lightUntil").value||"19:00"});
     await loadBranding(); $("kioskPreview").contentWindow.location.reload();
   } catch(e){ alert(e.message); }
 }
-function uploadLogo(input){
+function uploadLogo(input, variant){
   const f=input.files[0]; input.value=""; if (!f) return;
   if (f.size > 2*1024*1024){ alert("Logo files must be 2 MB or smaller."); return; }
   const r=new FileReader();
-  r.onload=async()=>{ try { await api("/api/staff/branding/logo",{data:r.result}); await loadBranding(); $("kioskPreview").contentWindow.location.reload(); }
+  r.onload=async()=>{ try { await api("/api/staff/branding/logo"+(variant?"?variant="+variant:""),{data:r.result}); await loadBranding();
+                            $("kioskPreview").contentWindow.location.reload(); }
                       catch(e){ alert(e.message); } };
   r.readAsDataURL(f);
 }
-async function removeLogo(){
-  if (!confirm("Remove the logo? The kiosk will show the business name instead.")) return;
-  try { await api("/api/staff/branding/logo", null, "DELETE"); await loadBranding(); $("kioskPreview").contentWindow.location.reload(); }
+async function removeLogo(variant){
+  const msg = variant ? "Remove the light theme logo? The main logo will be used in both themes."
+                      : "Remove the logo? The kiosk will show the business name instead.";
+  if (!confirm(msg)) return;
+  try { await api("/api/staff/branding/logo"+(variant?"?variant="+variant:""), null, "DELETE"); await loadBranding();
+        $("kioskPreview").contentWindow.location.reload(); }
   catch(e){ alert(e.message); }
 }
 
@@ -419,7 +497,7 @@ async function loadDemo(){
       <button class="b" onclick="setDemo(true)">Switch to demo mode</button>`;
   if (on){ try { const st = await api("/api/staff/settings"); const cb=$("autoplay"); if (cb) cb.checked = st.demo_autoplay==="1"; } catch(e){} }
   const b=$("demoBanner");
-  if (on){ b.style.display="block"; b.style.background="#eef4ff"; b.style.borderColor="#9dbbf0";
+  if (on){ b.style.display="block"; b.style.background="var(--n-info-bg)"; b.style.borderColor="var(--n-info-b)";
     b.innerHTML=`<b>Demo mode:</b> 5 virtual lockers, demo data only. <a href="/sim" target="_blank">Open the locker simulator</a>
       ${demo.forced?"":` · <a href="#" onclick="setDemo(false);return false">Switch back to real lockers</a>`}`; }
   else b.style.display="none";
@@ -441,6 +519,7 @@ async function setDemo(on){
 }
 
 async function boot(){
+  try { applyAdminTheme(await api("/api/kiosk/info")); } catch(e){}
   try { const m=await api("/api/staff/me"); $("me").textContent=m.name;
     $("loginView").style.display="none"; $("appView").style.display="block"; show(tab); loadUpdates(false); loadDemo(); loadBranding(); checkFwBanner(); setInterval(checkFwBanner, 60000); }
   catch(e){ showLogin(); }
@@ -500,7 +579,7 @@ async function loadLockers(){
       <div class="kv">
         <span>Door:</span> ${l.door} · <span>Weight:</span> ${l.weight_g==null?"—":Math.round(l.weight_g)+" g"}<br>
         <span>Updated:</span> ${ago(l.updated_at)}
-        ${l.note?`<br><span style="color:${l.status==="attention"?"var(--bad)":"#9a6700"}"><b>${l.status==="attention"?"Why":"Note"}:</b> ${esc(l.note)}</span>`:""}
+        ${l.note?`<br><span style="color:${l.status==="attention"?"var(--bad)":"var(--note)"}"><b>${l.status==="attention"?"Why":"Note"}:</b> ${esc(l.note)}</span>`:""}
         ${l.ref?`<br><span>Drop-off ref:</span> ${esc(l.ref)}`:""}
         ${l.customer_name?`<br><span>Customer:</span> ${esc(l.customer_name)} ${esc(l.customer_phone||"")}`:""}
         ${l.ticket?`<br><span>Ticket:</span> ${esc(l.ticket)}`:""}
@@ -588,7 +667,7 @@ async function loadActivity(){
   $("actSummary").innerHTML=`<span><b>${n("dropoff_done")}</b> drop-offs</span><span><b>${n("pickup_done")}</b> pickups</span>
     <span><b>${n("load_done")}</b> loaded by staff</span><span><b>${n("retrieve_done")}</b> retrieved by staff</span>`;
   const ok=["dropoff_done","pickup_done","load_done","retrieve_done"];
-  $("actRows").innerHTML=d.activity.map(a=>`<tr${ok.includes(a.kind)?"":' style="background:#fff6e5"'}>
+  $("actRows").innerHTML=d.activity.map(a=>`<tr${ok.includes(a.kind)?"":' style="background:var(--row-warn)"'}>
     <td style="white-space:nowrap">${ago(a.ts)}</td><td>${a.locker_id??""}</td><td>${esc(a.what)}</td>
     <td>${esc(a.detail)}</td><td>${esc(a.by)}</td></tr>`).join("")
     || `<tr><td colspan="5" class="muted">Nothing in this period.</td></tr>`;

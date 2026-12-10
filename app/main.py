@@ -100,12 +100,29 @@ class CardIn(BaseModel):
 
 def _branding():
     s = db.all_settings()
+    d = config.DEFAULT_SETTINGS
     logo = s.get("logo_file") or ""
+    logo_url = f"/branding/logo?v={logo}" if logo and (config.BRANDING_DIR / logo).exists() else ""
+    logo_l = s.get("logo_light_file") or ""
+    logo_light_url = (f"/branding/logo?variant=light&v={logo_l}"
+                      if logo_l and (config.BRANDING_DIR / logo_l).exists() else "")
+    branded = s.get("branding_enabled", "1") == "1"
     return {"business_name": s.get("business_name", ""),
-            "logo_url": f"/branding/logo?v={logo}" if logo and (config.BRANDING_DIR / logo).exists() else "",
-            "primary": s.get("theme_primary") or config.DEFAULT_SETTINGS["theme_primary"],
-            "secondary": s.get("theme_secondary") or config.DEFAULT_SETTINGS["theme_secondary"],
-            "show_staff_hint": s.get("show_staff_hint", "1") == "1"}
+            # what the screens should show right now
+            "branded": branded,
+            "logo_url": logo_url if branded else "",
+            "logo_light_url": logo_light_url if branded else "",
+            "primary": (s.get("theme_primary") or d["theme_primary"]) if branded else d["theme_primary"],
+            "secondary": (s.get("theme_secondary") or d["theme_secondary"]) if branded else "",
+            "show_staff_hint": s.get("show_staff_hint", "1") == "1",
+            "theme_mode": s.get("theme_mode", "dark"),
+            "light_from": s.get("light_from", "07:00"),
+            "light_until": s.get("light_until", "19:00"),
+            # saved branding, for editing in the web console
+            "saved_logo_url": logo_url,
+            "saved_logo_light_url": logo_light_url,
+            "saved_primary": s.get("theme_primary") or d["theme_primary"],
+            "saved_secondary": s.get("theme_secondary") or d["theme_secondary"]}
 
 
 # Read-only (no lockers can be opened from it), so the web console can show a live preview.
@@ -463,9 +480,13 @@ class LogoIn(BaseModel):
     data: str          # base64 image
 
 
+def _logo_key(variant):
+    return "logo_light_file" if variant == "light" else "logo_file"
+
+
 @app.get("/branding/logo")
-def branding_logo():
-    name = db.get_setting("logo_file") or ""
+def branding_logo(variant: str = ""):
+    name = db.get_setting(_logo_key(variant)) or ""
     path = config.BRANDING_DIR / name
     if not name or not path.exists():
         raise HTTPException(404)
@@ -474,7 +495,7 @@ def branding_logo():
 
 
 @app.post("/api/staff/branding/logo")
-def staff_logo_upload(body: LogoIn, name: str = Depends(staff)):
+def staff_logo_upload(body: LogoIn, variant: str = "", name: str = Depends(staff)):
     import base64
     try:
         data = base64.b64decode(body.data.split(",", 1)[-1], validate=True)
@@ -485,11 +506,12 @@ def staff_logo_upload(body: LogoIn, name: str = Depends(staff)):
     ext = _logo_ext(data)
     if not ext:
         raise HTTPException(400, "Please upload a PNG, JPG or WebP image")
+    key = _logo_key(variant)
     config.BRANDING_DIR.mkdir(parents=True, exist_ok=True)
-    fname = f"logo-{int(time.time())}.{ext}"
+    fname = f"{'logo-light' if variant == 'light' else 'logo'}-{int(time.time())}.{ext}"
     (config.BRANDING_DIR / fname).write_bytes(data)
-    old = db.get_setting("logo_file") or ""
-    db.set_setting("logo_file", fname)
+    old = db.get_setting(key) or ""
+    db.set_setting(key, fname)
     if old and old != fname:
         (config.BRANDING_DIR / old).unlink(missing_ok=True)
     db.log("logo_uploaded", None, fname, name)
@@ -497,12 +519,13 @@ def staff_logo_upload(body: LogoIn, name: str = Depends(staff)):
 
 
 @app.delete("/api/staff/branding/logo")
-def staff_logo_delete(name: str = Depends(staff)):
-    old = db.get_setting("logo_file") or ""
-    db.set_setting("logo_file", "")
+def staff_logo_delete(variant: str = "", name: str = Depends(staff)):
+    key = _logo_key(variant)
+    old = db.get_setting(key) or ""
+    db.set_setting(key, "")
     if old:
         (config.BRANDING_DIR / old).unlink(missing_ok=True)
-    db.log("logo_removed", None, "", name)
+    db.log("logo_removed", None, variant or "main", name)
     return _branding()
 
 
@@ -534,12 +557,18 @@ def staff_settings_save(body: dict, name: str = Depends(staff)):
             continue
         if k == "smtp_password" and v == "********":
             continue   # unchanged
-        if k == "logo_file":
+        if k in ("logo_file", "logo_light_file"):
             continue   # only changed through the logo upload
         if k in config.COLOR_SETTINGS:
             import re
             if not re.fullmatch(r"#[0-9a-fA-F]{6}", str(v)):
                 raise HTTPException(400, f"{k} must be a color like #e53935")
+        if k == "theme_mode" and v not in ("dark", "light", "auto"):
+            raise HTTPException(400, "theme_mode must be dark, light or auto")
+        if k in ("light_from", "light_until"):
+            import re
+            if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", str(v)):
+                raise HTTPException(400, f"{k} must be a time like 07:00")
         if k not in config.TEXT_SETTINGS:
             try:
                 if int(v) < 0:

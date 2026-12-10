@@ -69,6 +69,11 @@ DEFAULT_SETTINGS = {
     "theme_primary": "#e53935",       # main buttons and highlights
     "theme_secondary": "#212935",     # second button (Drop-off) and accents
     "logo_file": "",                  # uploaded logo in DATA_DIR/branding (replaces the business name)
+    "logo_light_file": "",            # optional logo for the light theme (e.g. dark text)
+    "branding_enabled": "1",          # 1 = use logo and colors above; 0 = default look (saved branding kept)
+    "theme_mode": "dark",             # dark | light | auto (by time of day)
+    "light_from": "07:00",            # auto mode: light theme between these times
+    "light_until": "19:00",
     # monthly emailed log (Settings → Email on the admin page)
     "monthly_report_enabled": "0",
     "report_to": "",
@@ -80,6 +85,7 @@ DEFAULT_SETTINGS = {
     "smtp_from": "",
 }
 TEXT_SETTINGS = {"business_name", "report_to", "smtp_host", "smtp_security", "smtp_user",
-                 "smtp_password", "smtp_from", "theme_primary", "theme_secondary", "logo_file"}
+                 "smtp_password", "smtp_from", "theme_primary", "theme_secondary", "logo_file",
+                 "theme_mode", "light_from", "light_until", "logo_light_file"}
 COLOR_SETTINGS = {"theme_primary", "theme_secondary"}
 BRANDING_DIR = DATA_DIR / "branding"

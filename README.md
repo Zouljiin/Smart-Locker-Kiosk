@@ -32,7 +32,8 @@ under Raspberry Pi OS (Ubuntu Server also works).
 - **Monthly email:** last month's log goes out on the 1st as a spreadsheet; the log is kept for 90 days
 - **Staff RFID cards:** add one by tapping it on the kiosk
 - **Locker modules:** auto-detect, one-click setup, blink an LED to identify, flash or update firmware
-- **Branding:** upload your logo and choose primary and secondary colors to theme the kiosk and web console, with a live preview
+- **Branding:** upload your logo (plus an optional light-theme version) and choose primary and secondary colors to theme the kiosk and web console, with a live preview; switch between Branded and Default at any time
+- **Light and dark themes**, or Automatic switching by time of day, for both the kiosk and the web console
 - **Settings:** business name, PIN length and lockout, weight threshold, timeouts, email, and whether the kiosk shows the staff-card hint
 - **History** of every action and who did it
 

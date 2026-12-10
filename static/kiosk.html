@@ -138,6 +138,26 @@
   .danger{background:#7a1f1f; color:#fff}
   .demotag{display:none; background:#3d7bd9; color:#fff; font-weight:700; font-size:14px; letter-spacing:.5px;
     padding:4px 12px; border-radius:20px}
+  /* ---- light theme ---- */
+  html[data-theme=light]{
+    --bg:#f3f5f8; --panel:#ffffff; --panel2:#e6eaf0; --line:#d3d9e2;
+    --text:#151a21; --muted:#5b6676; --second:#e6eaf0; --second-text:#151a21; }
+  html[data-theme=light] .staffhint{color:#8a94a3}
+  .muted{color:var(--muted)}
+  html[data-theme=light] .note{color:#2a3442}
+  html[data-theme=light] .err, html[data-theme=light] .types button.full .free{color:#c62828}
+  html[data-theme=light] .item b, html[data-theme=light] .lockno, html[data-theme=light] .pinbig{color:#111}
+  html[data-theme=light] .kv{color:#2f3a48}
+  html[data-theme=light] .log tr.warn td.w{color:#b26a00}
+  html[data-theme=light] .cord.no{border-color:#e3a3a3} html[data-theme=light] .cord.yes{border-color:#9fd3b2}
+  html[data-theme=light] .st-available{background:#e3f4ea} html[data-theme=light] .st-dropped_off{background:#fdf3d7}
+  html[data-theme=light] .st-ready{background:#e2ecfb} html[data-theme=light] .st-busy{background:#ecebf6}
+  html[data-theme=light] .st-attention{background:#fbe4e4} html[data-theme=light] .st-offline{background:#eceef1}
+  html[data-theme=light] .sheet{background:rgba(20,26,33,.35)}
+  html[data-theme=light] .card{box-shadow:0 8px 30px rgba(0,0,0,.18)}
+  html[data-theme=light] .field .inp{background:#fff}
+  html[data-theme=light] .back{color:#5b6676}
+  html[data-theme=light] .cord svg path[stroke="#9aa6b6"]{stroke:#7b8796}
   .toast{position:absolute; left:50%; bottom:18px; transform:translateX(-50%); background:#000c; padding:10px 18px;
     border-radius:12px; font-size:17px; display:none; z-index:9}
 </style>
@@ -213,7 +233,7 @@
       have no way of knowing whose device it is.</b></div></div>
     <div class="item"><div class="ic">🔌</div><div id="leaveWhat"></div></div>
     <div class="item"><div class="ic">🚫</div><div class="split"><div><b>Do not leave dongles, mice, keyboards, cases or other
-      accessories.</b> Small items can become misplaced. <span style="color:#b9c3cf">A dongle is a small plug-in
+      accessories.</b> Small items can become misplaced. <span class="muted">A dongle is a small plug-in
       adapter, like a USB receiver for a wireless mouse.</span></div>
       <div class="cords"><div class="cord no"><svg width="96" height="65" viewBox="0 0 92 62" aria-hidden="true"><rect x="20" y="24" width="22" height="14" rx="1.5" fill="#c3cad3" stroke="#8a95a4" stroke-width="1"/>
   <rect x="25" y="27" width="4" height="3" fill="#5b6573"/><rect x="33" y="27" width="4" height="3" fill="#5b6573"/>
@@ -355,15 +375,40 @@ function textOn(hex){
   return (0.2126*c[0]+0.7152*c[1]+0.0722*c[2]) > 0.4 ? "#111418" : "#ffffff";
 }
 let brandKey="";
+// Dark / light / automatic (light between two times of day)
+function themeFor(b, now){
+  if (b.theme_mode!=="auto") return b.theme_mode==="light" ? "light" : "dark";
+  const m=now.getHours()*60+now.getMinutes();
+  const t=s=>{ const [h,mm]=(s||"07:00").split(":").map(Number); return h*60+mm; };
+  const a=t(b.light_from), z=t(b.light_until);
+  const light = a<=z ? (m>=a && m<z) : (m>=a || m<z);
+  return light ? "light" : "dark";
+}
+let lastBrand=null;
+function applyTheme(){
+  if (!lastBrand) return;
+  const t = themeFor(lastBrand, new Date());
+  document.documentElement.dataset.theme = t;
+  renderLogo(lastBrand, t);
+}
+function renderLogo(b, t){
+  const url = (t==="light" && b.logo_light_url) ? b.logo_light_url : b.logo_url;
+  const el=$("brand"), key=url+"|"+b.business_name;
+  if (el.dataset.key===key) return; el.dataset.key=key; el.innerHTML="";
+  if (url){ const img=document.createElement("img"); img.src=url; img.alt=b.business_name||""; el.appendChild(img); }
+  else el.textContent=b.business_name||"";
+}
+setInterval(applyTheme, 30000);
 function applyBranding(b){
-  const key=[b.logo_url,b.business_name,b.primary,b.secondary,b.show_staff_hint].join("|");
+  lastBrand=b; applyTheme();
+  const key=[b.business_name,b.primary,b.secondary,b.show_staff_hint].join("|");
   if (key===brandKey) return; brandKey=key;
   const r=document.documentElement.style;
   r.setProperty("--accent", b.primary); r.setProperty("--accent2", b.primary); r.setProperty("--accent-text", textOn(b.primary));
-  r.setProperty("--second", b.secondary); r.setProperty("--second-text", textOn(b.secondary));
-  const el=$("brand"); el.innerHTML="";
-  if (b.logo_url){ const img=document.createElement("img"); img.src=b.logo_url; img.alt=b.business_name||""; el.appendChild(img); }
-  else el.textContent=b.business_name||"";
+  // no secondary color (default look) = follow the light/dark theme's own button color
+  if (b.secondary){ r.setProperty("--second", b.secondary); r.setProperty("--second-text", textOn(b.secondary)); }
+  else { r.removeProperty("--second"); r.removeProperty("--second-text"); }
+
   $("staffHint").style.visibility = b.show_staff_hint ? "visible" : "hidden";
 }
 async function refreshInfo(){

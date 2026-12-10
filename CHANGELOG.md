@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1
+
+- Light and dark themes for the kiosk and web console, with an Automatic mode that switches by time of day (light hours are set in Settings → Branding)
+- Branded / Default switch: Default shows the standard look and business name; your saved logo and colors are kept for when you switch back
+- Optional second logo for the light theme (for logos with light-colored text)
+- Fix: the dongle explanation was hard to read in some themes
+
 ## 0.2.0
 
 - Branding (web console → Settings → Branding):
