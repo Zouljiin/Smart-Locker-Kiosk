@@ -157,7 +157,14 @@ Click **Install** to update. The update:
 
 Updates only install when you click Install, never on their own. They update the **kiosk software
 only**. If a kiosk update carries newer locker firmware, the admin page tells you which lockers are
-behind, and each one updates only when you click **Update** on the Modules page. From the command line:
+behind, and each one updates only when you click **Update** on the Modules page.
+
+**Before you install, the update notice tells you about locker firmware:**
+- **Locker firmware included:** which lockers will need updating. They keep working on their current firmware
+  until you update them.
+- **Breaking change** (shown in red): which lockers will be **out of service** after the kiosk update until
+  their firmware is updated. Out-of-service lockers aren't offered to customers, PIN pickups are sent to staff,
+  and staff mode and the admin page mark them "Needs firmware update". From the command line:
 `sudo systemctl start smartlocker-update`, with progress in `journalctl -u smartlocker-update -f`.
 
 ## Useful commands
@@ -181,6 +188,10 @@ sudo smartlocker status
 
 1. Update `__version__` in `app/__init__.py` (e.g. `0.2.0`), add a `## 0.2.0` section to `CHANGELOG.md`,
    then commit and push to `main`.
+   - **New locker firmware:** put `locker-merged.bin` in `firmware/` and update `firmware/manifest.json`
+     (`version`, `protocol`, and a short `notes` line).
+   - **Breaking locker change:** also raise `protocol` in the manifest and `MODULE_PROTOCOL_MIN` in `app/config.py`
+     (see `PROTOCOL.md`). The update notice will then warn about it before anyone installs.
 2. On GitHub, go to **Releases → Draft a new release**, type the tag `v0.2.0` (choose *Create new tag on publish*,
    target `main`), and click **Publish release**. Leave the description empty to use the changelog section.
 3. GitHub Actions builds `smartlocker.zip` and its `.sha256` and attaches them to the release, in about a minute.

@@ -506,8 +506,8 @@ async function loadGrid(){
     const g=$("grid"); g.innerHTML="";
     d.lockers.forEach(l=>{
       const st = l.online ? l.status : "offline";
-      const b=document.createElement("button"); b.className="tile st-"+st;
-      b.innerHTML=`<div class="n">${l.id}</div><div class="s">${SIZE_SHORT[l.size]||l.size}<br>${LABEL[st]||st}${l.customer_name?" · "+esc(l.customer_name):""}</div>`;
+      const b=document.createElement("button"); b.className="tile st-"+(l.needs_firmware?"attention":st);
+      b.innerHTML=`<div class="n">${l.id}</div><div class="s">${SIZE_SHORT[l.size]||l.size}<br>${l.needs_firmware?"Firmware update needed":(LABEL[st]||st)}${l.customer_name?" · "+esc(l.customer_name):""}</div>`;
       b.onclick=()=>lockerSheet(l);
       g.appendChild(b);
     });
@@ -527,7 +527,8 @@ function lockerSheet(l){
   if (l.ticket) info += `<span>Ticket:</span> ${esc(l.ticket)}<br>`;
   info += `<span>Door:</span> ${l.door} &nbsp; <span>Weight:</span> ${l.weight_g==null?"—":Math.round(l.weight_g)+" g"}</div>`;
   const acts=[];
-  if (st==="available") acts.push(["Load a repaired device", `loadForm(${l.id})`, true]);
+  if (l.needs_firmware) info += `<p class="sub" style="color:#ff8a80">This locker's firmware is too old for this kiosk version. It's out of service until it's updated on the admin page (Modules).</p>`;
+  if (st==="available" && !l.needs_firmware) acts.push(["Load a repaired device", `loadForm(${l.id})`, true]);
   if (st==="dropped_off") acts.push(["Open & retrieve device", `runFlow('retrieve', ${l.id})`, true]);
   if (st==="ready") acts.push(["Generate a new PIN", `newPin(${l.id})`]);
   if (st==="attention") acts.push(["Mark as empty / available", `setStatus(${l.id}, 'available')`]);

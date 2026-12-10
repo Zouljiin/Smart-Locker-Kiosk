@@ -39,6 +39,13 @@ MODULE_USB_IDS = {
 }
 SERIAL_BAUD = 115200
 
+# Locker firmware compatibility. Every locker module reports the protocol
+# version it speaks ("proto" in its hello message; see PROTOCOL.md).
+# MODULE_PROTOCOL_MIN is the oldest protocol this kiosk can work with.
+# Raise it only for a BREAKING change: lockers below it are taken out of
+# service until staff update their firmware.
+MODULE_PROTOCOL_MIN = 1
+
 # Defaults for values staff can change on the admin Settings page.
 DEFAULT_SETTINGS = {
     "occupied_threshold_g": "80",     # weight above this = something is inside

@@ -277,8 +277,12 @@ class FlashIn(BaseModel):
 def staff_modules(_: str = Depends(staff)):
     new, unknown = svc.unassigned_modules()
     mods, _u = bus.snapshot()
-    outdated = [{"uid": u, "port": m["port"], "fw": m["fw"]}
-                for u, m in mods.items() if m["online"] and flasher.is_outdated(m["fw"])]
+    with db.tx() as c:
+        by_uid = {r["uid"]: r["id"] for r in c.execute("SELECT id, uid FROM lockers WHERE uid IS NOT NULL")}
+    outdated = [{"uid": u, "port": m["port"], "fw": m["fw"], "compatible": m["compatible"],
+                 "locker_id": by_uid.get(u)}
+                for u, m in mods.items()
+                if m["online"] and (flasher.is_outdated(m["fw"]) or not m["compatible"])]
     with db.tx() as c:
         used = [r["id"] for r in c.execute("SELECT id FROM lockers")]
     return {"new": new, "unknown": unknown, "outdated": outdated,
@@ -405,25 +409,25 @@ class AutoCheckIn(BaseModel):
 
 @app.get("/api/staff/updates")
 def staff_updates(_: str = Depends(staff)):
-    return updates.info()
+    return updates.info(svc.lockers(include_private=True))
 
 
 @app.post("/api/staff/updates/check")
 def staff_updates_check(name: str = Depends(staff)):
-    return updates.check()
+    return updates.check(svc.lockers(include_private=True))
 
 
 @app.post("/api/staff/updates/auto")
 def staff_updates_auto(body: AutoCheckIn, name: str = Depends(staff)):
     db.set_setting("update_auto_check", "1" if body.enabled else "0")
-    return updates.info()
+    return updates.info(svc.lockers(include_private=True))
 
 
 @app.post("/api/staff/updates/install")
 def staff_updates_install(name: str = Depends(staff)):
     busy = any(f.active for f in svc.flows.values())
     try:
-        updates.install(busy)
+        updates.install(busy, svc.lockers(include_private=True))
     except Exception as e:
         raise HTTPException(400, str(e))
     db.log("update_install", None, updates.info()["latest"], name)

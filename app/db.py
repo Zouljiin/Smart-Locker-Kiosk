@@ -72,6 +72,11 @@ def init():
     config.DATA_DIR.mkdir(parents=True, exist_ok=True)
     with tx() as c:
         c.executescript(SCHEMA)
+        cols = {r["name"] for r in c.execute("PRAGMA table_info(lockers)")}
+        if "module_fw" not in cols:
+            c.execute("ALTER TABLE lockers ADD COLUMN module_fw TEXT")
+        if "module_proto" not in cols:
+            c.execute("ALTER TABLE lockers ADD COLUMN module_proto INTEGER")
         for k, v in config.DEFAULT_SETTINGS.items():
             c.execute("INSERT OR IGNORE INTO settings(key, value) VALUES (?, ?)", (k, v))
 

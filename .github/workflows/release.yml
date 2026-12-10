@@ -39,8 +39,29 @@ jobs:
           sha256sum smartlocker.zip > smartlocker.zip.sha256
           cat smartlocker.zip.sha256
 
+      - name: Describe locker firmware compatibility (release.json)
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          cfg = open("app/config.py").read()
+          meta = {
+              "version": os.environ["TAG"].lstrip("vV"),
+              "min_module_protocol": int(re.search(r"MODULE_PROTOCOL_MIN = (\d+)", cfg).group(1)),
+              "firmware": None,
+          }
+          if os.path.exists("firmware/manifest.json") and os.path.exists("firmware/locker-merged.bin"):
+              fw = json.load(open("firmware/manifest.json"))
+              meta["firmware"] = {"version": str(fw.get("version", "")),
+                                  "protocol": int(fw.get("protocol", 1)),
+                                  "notes": fw.get("notes", "")}
+              if meta["firmware"]["protocol"] < meta["min_module_protocol"]:
+                  raise SystemExit("firmware/manifest.json protocol is below MODULE_PROTOCOL_MIN")
+          json.dump(meta, open("release.json", "w"), indent=2)
+          print(json.dumps(meta, indent=2))
+          PY
+
       - name: Attach package to the release
-        run: gh release upload "$TAG" smartlocker.zip smartlocker.zip.sha256 --clobber
+        run: gh release upload "$TAG" smartlocker.zip smartlocker.zip.sha256 release.json --clobber
 
       - name: Use the changelog as release notes if none were written
         if: ${{ github.event.release.body == '' }}

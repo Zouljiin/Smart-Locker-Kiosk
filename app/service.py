@@ -120,11 +120,14 @@ class Service:
                 "online": bool(m and m["online"]),
                 "door": m["door"] if m else "unknown",
                 "occupied": bool(m and m["weight_g"] > threshold),
+                # online but running firmware too old for this kiosk
+                "needs_firmware": bool(m and m["online"] and not m["compatible"]),
             }
             if include_private:
                 item.update({
                     "uid": r["uid"], "weight_g": m["weight_g"] if m else None,
-                    "fw": m["fw"] if m else None,
+                    "fw": m["fw"] if m else r["module_fw"],
+                    "proto": m["proto"] if m else r["module_proto"],
                     "customer_name": r["customer_name"], "customer_phone": r["customer_phone"],
                     "ticket": r["ticket"], "ref": r["ref"], "has_pin": bool(r["pin_hash"]),
                     "updated_at": r["updated_at"],
@@ -145,7 +148,7 @@ class Service:
     @staticmethod
     def _is_free(l):
         return (l["status"] == "available" and l["online"] and l["enabled"]
-                and l["door"] == "closed" and not l["occupied"])
+                and not l["needs_firmware"] and l["door"] == "closed" and not l["occupied"])
 
     def _locker_row(self, c, locker_id):
         r = c.execute("SELECT * FROM lockers WHERE id=?", (locker_id,)).fetchone()
@@ -212,7 +215,7 @@ class Service:
                 raise LockerError("That PIN didn't match. Please check it and try again.", "bad_pin")
             self.pin_failures = 0
             locker = next(l for l in self.lockers() if l["id"] == match)
-            if not locker["online"]:
+            if not locker["online"] or locker["needs_firmware"]:
                 raise LockerError("That locker is temporarily unavailable. Please see staff.", "offline")
             with db.tx() as c:
                 c.execute("UPDATE lockers SET status='busy', updated_at=? WHERE id=?", (now, match))
@@ -261,6 +264,8 @@ class Service:
             m = self.bus.get(r["uid"] or "")
             if not (m and m.online):
                 raise LockerError("That locker's module is offline", "offline")
+            if m.proto < config.MODULE_PROTOCOL_MIN:
+                raise LockerError("That locker needs a firmware update first (Modules page)", "firmware")
             flow = self._new_flow(kind, locker_id, actor)
             flow.result = {"prev_status": r["status"]}
             with db.tx() as c:
@@ -478,6 +483,10 @@ class Service:
                           (status, time.time(), f.locker_id))
 
     def _on_hw_event(self, uid, event, data):
+        if event == "online" and "fw" in data:
+            with db.tx() as c:
+                c.execute("UPDATE lockers SET module_fw=?, module_proto=? WHERE uid=?",
+                          (str(data.get("fw", "")), int(data.get("proto", 1) or 1), uid))
         if event == "door" and data.get("door") == "open":
             self.door_opened_ts[uid] = time.time()
         if event in ("online", "offline"):

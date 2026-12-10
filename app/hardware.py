@@ -26,6 +26,7 @@ class ModuleState:
     uid: str
     port: str = ""
     fw: str = ""
+    proto: int = 1               # locker protocol version the firmware speaks
     door: str = "unknown"        # "open" | "closed" | "unknown"
     weight_g: float = 0.0
     last_seen: float = 0.0
@@ -36,7 +37,8 @@ class ModuleState:
         return time.time() - self.last_seen < STALE_AFTER_S
 
     def as_dict(self):
-        return {"uid": self.uid, "port": self.port, "fw": self.fw, "door": self.door,
+        return {"uid": self.uid, "port": self.port, "fw": self.fw, "proto": self.proto,
+                "compatible": self.proto >= config.MODULE_PROTOCOL_MIN, "door": self.door,
                 "weight_g": round(self.weight_g, 1), "online": self.online, "error": self.error}
 
 
@@ -233,6 +235,10 @@ class SerialBus:
             self.unknown.pop(link.port, None)
             m = self.modules.setdefault(link.uid, ModuleState(uid=link.uid))
             m.port, m.fw, m.last_seen, m.error = link.port, str(msg.get("fw", "")), time.time(), ""
+            try:
+                m.proto = int(msg.get("proto", 1))
+            except (TypeError, ValueError):
+                m.proto = 1
         log.info("module %s fw %s on %s", link.uid, m.fw, link.port)
         self._emit(link.uid, "online", msg)
         link.send({"cmd": "status"})
@@ -271,6 +277,7 @@ class SimBus(SerialBus):
         for i in range(1, self.count + 1):
             uid = f"SIM{i:04d}"
             self.modules[uid] = ModuleState(uid=uid, port=f"sim{i}", fw="sim",
+                                            proto=config.MODULE_PROTOCOL_MIN,
                                             door="closed", last_seen=time.time())
         threading.Thread(target=self._heartbeat, daemon=True).start()
 

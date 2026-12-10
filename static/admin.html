@@ -232,20 +232,50 @@ function renderUpdates(){
       </div>
     </div>
     ${status}
+    ${fwNotice(upd)}
     ${upd.available && upd.notes ? `<details style="margin-top:8px"><summary>What's new in ${esc(upd.latest)}</summary><pre>${esc(upd.notes)}</pre></details>` : ""}
     <label class="muted" style="display:flex;gap:8px;align-items:center;margin-top:10px">
       <input type="checkbox" ${upd.auto_check?"checked":""} onchange="setAutoCheck(this.checked)"> Check for updates automatically once a day</label>
     <p class="muted" style="font-size:13px;margin-bottom:0">Updates come from <a href="https://github.com/${esc(upd.repo)}/releases" target="_blank">github.com/${esc(upd.repo)}</a>.
       They're verified before installing, your lockers, logs and settings are kept, and if a new version fails to start the previous one is restored automatically.</p>`;
   const b=$("updBanner");
-  if (upd.available && !running){ b.style.display="block"; b.innerHTML=`Software update available: <b>version ${esc(upd.latest)}</b> (you have ${esc(upd.current)}). <a href="#" onclick="show('settings');return false">Review and install</a>`; }
+  if (upd.available && !running){
+    const f=upd.firmware||{};
+    const extra = f.breaking ? ` <b style="color:var(--bad)">Includes a breaking locker change. Read before installing.</b>`
+      : (f.lockers_behind && f.lockers_behind.length) ? ` Includes locker firmware v${esc(f.version)}.` : "";
+    b.style.display="block"; b.innerHTML=`Software update available: <b>version ${esc(upd.latest)}</b> (you have ${esc(upd.current)}).${extra} <a href="#" onclick="show('settings');return false">Review and install</a>`; }
   else if (running){ b.style.display="block"; b.innerHTML=`<b>Installing update…</b> ${esc(st.message||"")}`; }
   else b.style.display="none";
   clearTimeout(updPoll);
   if (running) updPoll=setTimeout(()=>loadUpdates(false), 3000);
 }
+function fwNotice(u){
+  const f=u.firmware; if (!u.available || !f) return "";
+  const list=a=>a.map(n=>"locker "+n).join(", ");
+  let h="";
+  if (f.breaking){
+    h+=`<div style="border:2px solid var(--bad);background:#fdecec;border-radius:10px;padding:10px 12px;margin-top:10px">
+      <b style="color:var(--bad)">Breaking change for lockers.</b> After this update, ${list(f.breaking_lockers)}
+      ${f.breaking_lockers.length>1?"are":"is"} taken out of service. They aren't offered to customers, and PIN pickups are sent to staff,
+      until you update ${f.breaking_lockers.length>1?"their":"its"} firmware on the Modules page.
+      Plan the update for a quiet time, and make sure no customer is waiting to pick up from ${f.breaking_lockers.length>1?"those lockers":"that locker"}.</div>`;
+  }
+  if (f.included || f.lockers_behind.length){
+    h+=`<div style="border:1px solid #e3c46a;background:#fff8e1;border-radius:10px;padding:10px 12px;margin-top:10px">
+      <b>Includes locker firmware v${esc(f.version)}.</b>
+      ${f.lockers_behind.length ? `${list(f.lockers_behind)} will need updating.` : "Your lockers are already on this version."}
+      Lockers are only updated when you choose to, from the Modules page.
+      ${f.breaking ? "" : "<br>This is <b>not</b> a breaking change, so lockers keep working on their current firmware until you update them."}
+      ${f.notes?`<br><span class="muted">Locker changes: ${esc(f.notes)}</span>`:""}</div>`;
+  }
+  return h;
+}
 async function installUpdate(){
-  if (!confirm(`Install version ${upd.latest} now?\n\nThe lockers will be unavailable for a minute or two while it installs and restarts. Customer devices stay locked.`)) return;
+  const f=upd.firmware||{};
+  let warn = `Install version ${upd.latest} now?\n\nThe lockers will be unavailable for a minute or two while it installs and restarts. Customer devices stay locked.`;
+  if (f.breaking) warn += `\n\nBREAKING CHANGE: lockers ${f.breaking_lockers.join(", ")} will be out of service until you update their firmware on the Modules page.`;
+  else if (f.lockers_behind && f.lockers_behind.length) warn += `\n\nThis includes locker firmware v${f.version}. Lockers keep working; update them from the Modules page when convenient.`;
+  if (!confirm(warn)) return;
   try { await api("/api/staff/updates/install",{}); upd.install={state:"starting",message:"Starting",ts:Date.now()/1000}; renderUpdates(); }
   catch(e){ alert(e.message); }
 }
@@ -255,8 +285,13 @@ async function checkFwBanner(){
   try {
     const d = await api("/api/staff/modules");
     const b = $("fwBanner");
-    if (d.outdated.length && d.firmware){
-      b.style.display="block";
+    const broken = d.outdated.filter(m=>!m.compatible);
+    if (broken.length){
+      b.style.display="block"; b.style.borderColor="var(--bad)";
+      b.innerHTML=`<b style="color:var(--bad)">${broken.length} locker${broken.length>1?"s are":" is"} out of service</b> until ${broken.length>1?"their":"its"} firmware is updated
+        (the kiosk update included a breaking change). <a href="#" onclick="show('modules');return false">Update on the Modules page</a>`;
+    } else if (d.outdated.length && d.firmware){
+      b.style.display="block"; b.style.borderColor="";
       b.innerHTML=`${d.outdated.length} locker${d.outdated.length>1?"s have":" has"} older firmware than this kiosk carries (v${esc(d.firmware.version)}).
         Lockers are only updated when you choose to. <a href="#" onclick="show('modules');return false">Review on the Modules page</a>`;
     } else b.style.display="none";
@@ -306,6 +341,7 @@ async function loadLockers(){
   $("lockerCards").innerHTML = lockers.length ? lockers.map(l=>{
     const st=l.online?l.status:"offline";
     const a=[];
+    if (l.needs_firmware) a.push(`<button class="b p" onclick="show('modules')">Update firmware</button>`);
     if (st==="available") a.push(`<button class="b p" onclick="loadForm(${l.id})">Load device</button>`);
     if (st==="dropped_off") a.push(`<button class="b p" onclick="flow('retrieve',${l.id})">Open &amp; retrieve</button>`);
     if (st==="ready") a.push(`<button class="b" onclick="newPin(${l.id})">New PIN</button>`);
@@ -313,7 +349,7 @@ async function loadLockers(){
     if (st!=="busy") a.push(`<button class="b" onclick="statusForm(${l.id},'${l.status}')">Set status</button>`);
     a.push(`<button class="b" onclick="more(${l.id})">More…</button>`);
     return `<div class="card s-${st}">
-      <div class="hd"><span class="n">${l.id}</span><span class="pill p-${st}">${LABEL[st]||st}</span></div>
+      <div class="hd"><span class="n">${l.id}</span><span>${l.needs_firmware?'<span class="pill p-attention">Needs firmware update</span> ':""}<span class="pill p-${st}">${LABEL[st]||st}</span></span></div>
       <div class="muted">${SIZE[l.size]||l.size}${l.enabled?"":" · <b>disabled</b>"}</div>
       <div class="kv">
         ${l.ref?`<span>Drop-off ref:</span> ${esc(l.ref)}<br>`:""}
@@ -426,8 +462,8 @@ async function loadModules(){
   $("unknownMods").innerHTML = d.unknown.length ? d.unknown.map(u=>`<div class="box"><div class="form">
       <div><b>${esc(u.port)}</b><br><span class="muted">${esc(u.description)} ${esc(u.serial_number)}</span></div>
       <button class="b p" ${d.firmware?"":"disabled"} onclick="flashPort('${esc(u.port)}')">Install locker firmware</button></div>${job(u.port)}</div>`).join("") : "None";
-  $("oldMods").innerHTML = d.outdated.length ? d.outdated.map(m=>`<div class="box"><div class="form">
-      <div><b>${esc(m.uid)}</b><br><span class="muted">${esc(m.port)} · fw ${esc(m.fw)}</span></div>
+  $("oldMods").innerHTML = d.outdated.length ? d.outdated.map(m=>`<div class="box"${m.compatible?"":' style="border-color:var(--bad)"'}><div class="form">
+      <div><b>${m.locker_id?"Locker "+m.locker_id+" · ":""}${esc(m.uid)}</b>${m.compatible?"":' <span class="pill p-attention">Out of service until updated</span>'}<br><span class="muted">${esc(m.port)} · fw ${esc(m.fw)}</span></div>
       <button class="b" onclick="flashPort('${esc(m.port)}')">Update to v${esc(d.firmware.version)}</button></div>${job(m.port)}</div>`).join("") : "None";
 }
 async function adopt(uid,i){

@@ -21,9 +21,22 @@ Lines that don't start with `{` are ignored, so debug prints and boot messages a
 
 | Event | When |
 |---|---|
-| `{"evt":"hello","uid":"A1B2C3D4E5F6","fw":"1.0.0"}` | Reply to `hello`. `uid` = the ESP32's factory MAC address (`ESP.getEfuseMac()`), uppercase hex. This is how the Pi recognizes a locker, no matter which USB port it's on. `fw` = firmware version (`major.minor.patch`). |
+| `{"evt":"hello","uid":"A1B2C3D4E5F6","fw":"1.0.0","proto":1}` | Reply to `hello`. `uid` = the ESP32's factory MAC address (`ESP.getEfuseMac()`), uppercase hex. This is how the Pi recognizes a locker, no matter which USB port it's on. `fw` = firmware version (`major.minor.patch`). `proto` = the protocol version this firmware speaks (see below); omitted means 1. |
 | `{"evt":"status","door":"closed","weight_g":2154.3}` | Every **1 second**, **immediately when the door changes**, and in reply to `status`. `door` is `"open"` or `"closed"`. `weight_g` is grams above the tared zero (smoothed). |
 | `{"evt":"error","msg":"hx711 not responding"}` | Hardware problem. Shown to staff. |
+
+## Protocol versions and breaking changes
+
+`proto` is a single number for this protocol, currently **1**.
+- **Compatible changes** (new optional commands or fields that old firmware can ignore): keep `proto` the same.
+- **Breaking changes** (old firmware would misbehave with the new kiosk): raise `proto` in the firmware **and**
+  raise `MODULE_PROTOCOL_MIN` in `app/config.py`. After the kiosk updates, lockers still on older firmware are
+  taken out of service (not offered to customers, and PIN pickups send the customer to staff) until each is
+  updated from the admin page.
+
+Before installing a kiosk update, the admin page reads the release's `release.json`. It shows whether the
+release carries new locker firmware, which lockers are behind, and whether the change is **breaking**, so
+you know before you click Install.
 
 ## Firmware requirements
 
@@ -42,7 +55,7 @@ Lines that don't start with `{` are ignored, so debug prints and boot messages a
 Build a merged image (`esptool merge_bin` or PlatformIO's merged firmware) and place in the app's `firmware/` folder:
 
 - `locker-merged.bin` (written at offset `0x0`)
-- `manifest.json`, e.g. `{"version": "1.0.0", "chip": "esp32"}`
+- `manifest.json`, e.g. `{"version": "1.0.0", "chip": "esp32", "protocol": 1, "notes": "What changed for the lockers"}`
 
 The admin page then offers **Install locker firmware** for blank boards and **Update** for modules
 reporting an older `fw`. Each flash needs a staff click to confirm, and the Pi checks the chip type before writing.
