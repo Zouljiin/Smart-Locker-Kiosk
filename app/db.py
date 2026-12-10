@@ -87,6 +87,8 @@ def init():
             c.execute("ALTER TABLE lockers ADD COLUMN module_proto INTEGER")
         if "note" not in cols:   # why a locker needs attention, shown to staff
             c.execute("ALTER TABLE lockers ADD COLUMN note TEXT")
+        if "pin_enc" not in cols:   # PIN encrypted with this Pi's secret key, for staff display
+            c.execute("ALTER TABLE lockers ADD COLUMN pin_enc TEXT")
         if new_demo and config.REAL_DB_PATH.exists():
             # Demo data starts with the real admin password, settings and staff
             # cards, so the same logins work. Lockers and history stay separate.

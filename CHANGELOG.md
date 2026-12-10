@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5
+
+- The customer's PIN shows on the locker's Pickup card in the web console (stored encrypted with the Pi's own key; the kiosk still checks PINs against a hash). PINs created before this version show "not viewable"; use New PIN to replace them.
+
 ## 0.1.4
 
 - "Ready" is now called "Pickup" everywhere it's shown

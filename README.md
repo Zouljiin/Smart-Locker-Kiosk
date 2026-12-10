@@ -25,7 +25,7 @@ under Raspberry Pi OS (Ubuntu Server also works).
 - **Maintenance:** exit kiosk, restart kiosk, reboot, shut down
 
 **Web admin (any PC or phone on the shop network)**
-- **Live locker status:** available, dropped off, pickup, needs attention (with the reason), offline, needs firmware
+- **Live locker status:** available, dropped off, pickup (with the customer's PIN), needs attention (with the reason), offline, needs firmware
 - **Locker actions:** load, retrieve, open, new PIN, set status, zero the scale, enable or disable, resize
 - **Drop-offs & pickups log** for up to a year, with totals and a CSV download
 - **Monthly email:** last month's log goes out on the 1st as a spreadsheet; the log is kept for 90 days
@@ -43,7 +43,7 @@ under Raspberry Pi OS (Ubuntu Server also works).
 
 **Security**
 - **Customer actions work only at the touchscreen:** nobody on the network can open a locker or guess PINs
-- **PIN protection:** PINs are stored hashed and shown only once; the keypad locks after repeated wrong PINs
+- **PIN protection:** PINs are stored hashed and encrypted, visible only to signed-in staff in the web console; the keypad locks after repeated wrong PINs
 - **Staff access:** password for the admin page, RFID for staff mode
 - **Limited permissions:** the app runs as its own unprivileged user and can do only what it needs on the system
 
@@ -169,7 +169,9 @@ page once firmware is in `firmware/`.
 **Security notes**
 - Customer actions, like opening a locker for drop-off or entering a PIN, only work from the touchscreen itself. Nobody on the network can open a locker or guess PINs remotely.
 - Five wrong PINs lock the keypad for 60 seconds. You can change this in Settings.
-- PINs are stored hashed and shown only once, when created. If a customer loses theirs, generate a new one.
+- PINs are stored hashed, which is what the kiosk checks against, plus an encrypted copy that only this Pi can
+  read, so the current PIN shows on the locker's card in the web console. If a customer loses theirs, look it
+  up there or generate a new one.
 - The admin page uses plain HTTP, so keep it on your shop network. Don't expose port 8000 to the internet.
 
 ## Staff maintenance and logs

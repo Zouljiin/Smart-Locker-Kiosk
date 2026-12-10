@@ -402,6 +402,8 @@ async function loadLockers(){
         ${l.ref?`<span>Drop-off ref:</span> ${esc(l.ref)}<br>`:""}
         ${l.customer_name?`<span>Customer:</span> ${esc(l.customer_name)} ${esc(l.customer_phone||"")}<br>`:""}
         ${l.ticket?`<span>Ticket:</span> ${esc(l.ticket)}<br>`:""}
+        ${st==="ready"||l.status==="ready" ? (l.pin ? `<span>PIN:</span> <b style="font-size:17px;letter-spacing:2px">${esc(l.pin)}</b><br>`
+          : (l.has_pin ? `<span>PIN:</span> <span class="muted">not viewable (created before this feature). Use New PIN to get one you can see.</span><br>` : "")) : ""}
         <span>Door:</span> ${l.door} · <span>Weight:</span> ${l.weight_g==null?"—":Math.round(l.weight_g)+" g"}<br>
         <span>Updated:</span> ${ago(l.updated_at)}
       </div>

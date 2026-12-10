@@ -134,6 +134,7 @@ class Service:
                     "customer_name": r["customer_name"], "customer_phone": r["customer_phone"],
                     "ticket": r["ticket"], "ref": r["ref"], "has_pin": bool(r["pin_hash"]),
                     "note": r["note"] if r["status"] == "attention" else None,
+                    "pin": self._open_pin(r["pin_enc"], r["id"]) if r["status"] == "ready" else None,
                     "updated_at": r["updated_at"],
                     "flow": next((f.public() for f in self.flows.values()
                                   if f.locker_id == r["id"] and f.active), None),
@@ -173,7 +174,7 @@ class Service:
             ref = self._new_ref()
             with db.tx() as c:
                 c.execute("UPDATE lockers SET status='busy', customer_name=NULL, customer_phone=NULL, "
-                          "ref=?, ticket=NULL, pin_hash=NULL, updated_at=? WHERE id=?",
+                          "ref=?, ticket=NULL, pin_hash=NULL, pin_enc=NULL, updated_at=? WHERE id=?",
                           (ref, time.time(), locker_id))
             flow = self._new_flow("dropoff", locker_id, "customer")
             flow.result = {"ref": ref, "size": size}
@@ -241,10 +242,10 @@ class Service:
             pin = self._new_pin()
             with db.tx() as c:
                 c.execute("UPDATE lockers SET status='busy', customer_name=?, customer_phone=?, "
-                          "ticket=?, ref=NULL, pin_hash=?, pin_set_at=?, updated_at=? WHERE id=?",
+                          "ticket=?, ref=NULL, pin_hash=?, pin_enc=?, pin_set_at=?, updated_at=? WHERE id=?",
                           ((name or "").strip(), "".join(ch for ch in (phone or "") if ch.isdigit()),
-                           (ticket or "").strip(), self._hash_pin(pin), time.time(), time.time(),
-                           locker_id))
+                           (ticket or "").strip(), self._hash_pin(pin), self._seal_pin(pin, locker_id),
+                           time.time(), time.time(), locker_id))
             flow = self._new_flow("load", locker_id, actor)
             flow.pending_pin = pin
             self._unlock(flow)
@@ -285,8 +286,9 @@ class Service:
             if r["status"] != "ready":
                 raise LockerError("Only lockers ready for pickup have PINs", "invalid")
             pin = self._new_pin()
-            c.execute("UPDATE lockers SET pin_hash=?, pin_set_at=?, updated_at=? WHERE id=?",
-                      (self._hash_pin(pin), time.time(), time.time(), locker_id))
+            c.execute("UPDATE lockers SET pin_hash=?, pin_enc=?, pin_set_at=?, updated_at=? WHERE id=?",
+                      (self._hash_pin(pin), self._seal_pin(pin, locker_id), time.time(), time.time(),
+                       locker_id))
         db.log("pin_reset", locker_id, "", actor)
         return pin
 
@@ -298,7 +300,7 @@ class Service:
             self._locker_row(c, locker_id)
             if status == "available":
                 c.execute("UPDATE lockers SET status='available', note=NULL, customer_name=NULL, "
-                          "customer_phone=NULL, ticket=NULL, ref=NULL, pin_hash=NULL, "
+                          "customer_phone=NULL, ticket=NULL, ref=NULL, pin_hash=NULL, pin_enc=NULL, "
                           "updated_at=? WHERE id=?", (time.time(), locker_id))
             else:
                 note = f"Marked by {actor}" if status == "attention" else None
@@ -504,7 +506,7 @@ class Service:
         with db.tx() as c:
             if clear:
                 c.execute("UPDATE lockers SET status=?, note=?, customer_name=NULL, customer_phone=NULL, "
-                          "ticket=NULL, ref=NULL, pin_hash=NULL, updated_at=? WHERE id=?",
+                          "ticket=NULL, ref=NULL, pin_hash=NULL, pin_enc=NULL, updated_at=? WHERE id=?",
                           (status, note, time.time(), f.locker_id))
             else:
                 c.execute("UPDATE lockers SET status=?, note=?, updated_at=? WHERE id=?",
@@ -522,6 +524,24 @@ class Service:
                 r = c.execute("SELECT id FROM lockers WHERE uid=?", (uid,)).fetchone()
             if r:
                 db.log(f"module_{event}", r["id"], uid)
+
+    def _pin_key(self, locker_id, n):
+        return hmac.new(self.secret, f"pin-display:{locker_id}".encode(), hashlib.sha256).digest()[:n]
+
+    def _seal_pin(self, pin, locker_id):
+        """Encrypt a PIN with this Pi's secret key so staff can see it again.
+        (The hash above is still what the kiosk checks PINs against.)"""
+        key = self._pin_key(locker_id, len(pin))
+        return "".join(str((int(d) + k) % 10) for d, k in zip(pin, key))
+
+    def _open_pin(self, sealed, locker_id):
+        if not sealed:
+            return None
+        key = self._pin_key(locker_id, len(sealed))
+        pin = "".join(str((int(d) - k) % 10) for d, k in zip(sealed, key))
+        with db.tx() as c:   # only show it if it's still the locker's valid PIN
+            r = c.execute("SELECT pin_hash FROM lockers WHERE id=?", (locker_id,)).fetchone()
+        return pin if r and r["pin_hash"] and hmac.compare_digest(r["pin_hash"], self._hash_pin(pin)) else None
 
     def _hash_pin(self, pin):
         return hmac.new(self.secret, pin.encode(), hashlib.sha256).hexdigest()
