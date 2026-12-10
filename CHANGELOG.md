@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2
+
+- Installer only asks for a network name if the Pi still has a factory default name (like `raspberrypi`), and checks it against hostname rules
+- Shorter, clearer setup questions
+- Install finishes by listing the web console addresses (network name and IP address, with port)
+
 ## 0.1.1
 
 - One-command guided install: `curl -fsSL https://raw.githubusercontent.com/Zouljiin/Smart-Locker-Kiosk/main/scripts/get.sh | sudo bash`

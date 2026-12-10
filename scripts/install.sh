@@ -48,25 +48,38 @@ if [[ $UNATTENDED == 0 ]]; then
   else
     echo "  A few questions, then the install runs on its own (about 10 minutes)."
     echo
-    ask SET_NAME "Business name to show on the kiosk" "Smart Lockers"
-    CUR_HOST=$(hostname)
-    [[ "$CUR_HOST" == "raspberrypi" || "$CUR_HOST" == "ubuntu" ]] && CUR_HOST=lockers
-    ask SET_HOST "Network name for this Pi (the web console will be at http://NAME.local:8000/admin)" "$CUR_HOST"
-    SET_HOST=$(echo "$SET_HOST" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9-')
-    [[ -n "$SET_HOST" ]] || SET_HOST=lockers
+    ask SET_NAME "Business name for the kiosk screen" "Smart Lockers"
+    # Only ask for a network name if the Pi still has a factory default one.
+    case "$(hostname | tr 'A-Z' 'a-z')" in
+      raspberrypi|ubuntu|localhost|debian|"")
+        echo
+        echo "  This Pi still has the default network name '$(hostname)'. Choose a new one."
+        echo "  (Letters, numbers and hyphens; up to 63 characters; can't start or end with a hyphen.)"
+        while true; do
+          ask SET_HOST "Network name" "lockers"
+          if [[ "$SET_HOST" =~ ^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$ ]] && [[ ! "$SET_HOST" =~ ^[0-9]+$ ]]; then
+            break
+          fi
+          echo "    '$SET_HOST' isn't a valid network name. Try again."
+        done
+        ;;
+    esac
     echo
-    echo "  Choose a password for the admin page."
-    ask_secret SET_PW "Admin password"
+    echo "  Choose a password for the web console."
+    ask_secret SET_PW "Web console password"
     echo
-    if ask_yn "Are the locker modules connected yet? (No = start in demo mode with 5 virtual lockers)" N; then
+    echo "  Are your locker modules connected yet? If not, the system starts in demo mode"
+    echo "  with 5 virtual lockers. You can switch modes later in the web console."
+    if ask_yn "Locker modules connected?" N; then
       SET_SIM=0
     else
       SET_SIM=1
     fi
     echo
-    if ask_yn "Set up the monthly emailed log now? (You can also do this later on the admin page.)" N; then
+    echo "  The monthly log can be emailed to you. You can also set this up later in the web console."
+    if ask_yn "Set up the monthly email now?" N; then
       SET_EMAIL=1
-      ask EMAIL_TO "Send the log to (one or more addresses, separated by commas)" ""
+      ask EMAIL_TO "Send to (separate several addresses with commas)" ""
       ask SMTP_HOST "Mail server" "smtp.gmail.com"
       ask SMTP_PORT "Port" "587"
       ask SMTP_USER "Mail username (usually your email address)" ""
@@ -75,7 +88,7 @@ if [[ $UNATTENDED == 0 ]]; then
     echo
     echo "  Ready to install:"
     echo "    Business name:  $SET_NAME"
-    echo "    Network name:   $SET_HOST  (web console: http://$SET_HOST.local:8000/admin)"
+    [[ -n "$SET_HOST" ]] && echo "    Network name:   $SET_HOST"
     echo "    Lockers:        $([[ $SET_SIM == 1 ]] && echo "demo mode (5 virtual lockers)" || echo "real locker modules")"
     echo "    Monthly email:  $([[ $SET_EMAIL == 1 ]] && echo "to $EMAIL_TO" || echo "set up later")"
     ask_yn "Install now?" Y || { echo "Cancelled. Nothing was changed."; exit 0; }
