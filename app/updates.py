@@ -8,6 +8,8 @@
   if the new version doesn't come up. The app can't choose what gets
   downloaded; the updater only ever installs the latest release of the
   configured repo.
+- Updates replace the kiosk software only. Locker modules are never
+  flashed by an update; staff update each one from the Modules page.
 """
 import json
 import logging

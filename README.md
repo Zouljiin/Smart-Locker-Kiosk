@@ -155,7 +155,9 @@ Click **Install** to update. The update:
 - restarts the app; lockers are unavailable for a minute or two, and customer devices stay locked
 - restores the previous version automatically if the new one doesn't start
 
-Updates only install when you click Install, never on their own. From the command line:
+Updates only install when you click Install, never on their own. They update the **kiosk software
+only**. If a kiosk update carries newer locker firmware, the admin page tells you which lockers are
+behind, and each one updates only when you click **Update** on the Modules page. From the command line:
 `sudo systemctl start smartlocker-update`, with progress in `journalctl -u smartlocker-update -f`.
 
 ## Useful commands

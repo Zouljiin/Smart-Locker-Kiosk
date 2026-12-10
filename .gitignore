@@ -2,7 +2,6 @@ __pycache__/
 *.pyc
 .venv/
 data/
-firmware/*.bin
 *.zip
 *.sha256
 .DS_Store

@@ -82,6 +82,7 @@
 </header>
 <main>
   <div id="updBanner" style="display:none" class="box"></div>
+  <div id="fwBanner" style="display:none" class="box"></div>
   <section class="tab on" id="t-lockers">
     <div class="legend">
       <span><span class="pill p-available">Available</span></span>
@@ -111,7 +112,10 @@
     <div class="box" id="fwBox"></div>
     <h3>New modules waiting to be set up</h3><div id="newMods" class="muted">None</div>
     <h3>Boards without locker firmware</h3><div id="unknownMods" class="muted">None</div>
-    <h3>Modules with older firmware</h3><div id="oldMods" class="muted">None</div>
+    <h3>Modules with older firmware</h3>
+    <p class="muted" style="margin-top:0">Kiosk updates can include newer locker firmware, but lockers are never updated automatically.
+      Update each one here when it suits you. Its lock stays closed while it updates.</p>
+    <div id="oldMods" class="muted">None</div>
   </section>
 
   <section class="tab" id="t-staff">
@@ -247,9 +251,21 @@ async function installUpdate(){
 }
 async function setAutoCheck(on){ try{ upd=await api("/api/staff/updates/auto",{enabled:on}); renderUpdates(); }catch(e){ alert(e.message); } }
 
+async function checkFwBanner(){
+  try {
+    const d = await api("/api/staff/modules");
+    const b = $("fwBanner");
+    if (d.outdated.length && d.firmware){
+      b.style.display="block";
+      b.innerHTML=`${d.outdated.length} locker${d.outdated.length>1?"s have":" has"} older firmware than this kiosk carries (v${esc(d.firmware.version)}).
+        Lockers are only updated when you choose to. <a href="#" onclick="show('modules');return false">Review on the Modules page</a>`;
+    } else b.style.display="none";
+  } catch(e){}
+}
+
 async function boot(){
   try { const m=await api("/api/staff/me"); $("me").textContent=m.name;
-    $("loginView").style.display="none"; $("appView").style.display="block"; show(tab); loadUpdates(false); }
+    $("loginView").style.display="none"; $("appView").style.display="block"; show(tab); loadUpdates(false); checkFwBanner(); setInterval(checkFwBanner, 60000); }
   catch(e){ showLogin(); }
 }
 async function login(){
