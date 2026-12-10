@@ -1,36 +1,44 @@
-# Builds and attaches the installable package to each published GitHub release.
-# To release:
-#   1. set __version__ in app/__init__.py (e.g. "0.2.0"), add a "## 0.2.0" section to CHANGELOG.md, commit, push
-#   2. on GitHub: Releases -> Draft a new release -> tag "v0.2.0" (create on publish) -> Publish
+# Publishes a release automatically whenever a new version reaches main.
+# To release: change __version__ in app/__init__.py (e.g. "0.2.0"), add a "## 0.2.0"
+# section to CHANGELOG.md, and push to main. This workflow then creates the v0.2.0
+# tag and release, builds smartlocker.zip + checksum + release.json, and attaches them.
 # Lockers check this repo's latest release for updates.
 name: Release
 
 on:
-  release:
-    types: [published]
+  push:
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
-  package:
+  release:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: ${{ github.event.release.tag_name }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.release.tag_name }}
 
-      - name: Check the tag matches the app version
+      - name: Read the app version
+        id: ver
         run: |
-          APP=$(python3 -c 'import re;print(re.search(r"__version__ = \"(.+?)\"", open("app/__init__.py").read()).group(1))')
-          if [ "${TAG#v}" != "$APP" ]; then
-            echo "::error::Release tag $TAG doesn't match __version__ $APP in app/__init__.py"; exit 1
+          V=$(python3 -c 'import re;print(re.search(r"__version__ = \"(.+?)\"", open("app/__init__.py").read()).group(1))')
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          if gh release view "v$V" >/dev/null 2>&1; then
+            echo "Release v$V already exists; nothing to publish."
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Build package
+        if: steps.ver.outputs.new == 'true'
         run: |
           mkdir -p build/smartlocker
           git archive HEAD | tar -x -C build/smartlocker
@@ -40,12 +48,15 @@ jobs:
           cat smartlocker.zip.sha256
 
       - name: Describe locker firmware compatibility (release.json)
+        if: steps.ver.outputs.new == 'true'
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
         run: |
           python3 - <<'PY'
           import json, os, re
           cfg = open("app/config.py").read()
           meta = {
-              "version": os.environ["TAG"].lstrip("vV"),
+              "version": os.environ["VERSION"],
               "min_module_protocol": int(re.search(r"MODULE_PROTOCOL_MIN = (\d+)", cfg).group(1)),
               "firmware": None,
           }
@@ -60,11 +71,12 @@ jobs:
           print(json.dumps(meta, indent=2))
           PY
 
-      - name: Attach package to the release
-        run: gh release upload "$TAG" smartlocker.zip smartlocker.zip.sha256 release.json --clobber
-
-      - name: Use the changelog as release notes if none were written
-        if: ${{ github.event.release.body == '' }}
+      - name: Publish release
+        if: steps.ver.outputs.new == 'true'
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
         run: |
-          NOTES=$(awk -v v="## ${TAG#v}" '$0 ~ "^## " {p = ($0 ~ v)} p' CHANGELOG.md | tail -n +2)
-          [ -z "$NOTES" ] || gh release edit "$TAG" --notes "$NOTES"
+          NOTES=$(awk -v v="## $VERSION" '$0 ~ "^## " {p = ($0 == v)} p' CHANGELOG.md | tail -n +2)
+          [ -n "$NOTES" ] || NOTES="Release v$VERSION"
+          gh release create "v$VERSION" smartlocker.zip smartlocker.zip.sha256 release.json \
+            --target "$GITHUB_SHA" --title "v$VERSION" --notes "$NOTES" --latest

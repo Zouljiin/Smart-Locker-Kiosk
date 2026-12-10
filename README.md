@@ -241,16 +241,17 @@ sudo smartlocker status
 
 ## Releasing a new version (maintainers)
 
-1. Update `__version__` in `app/__init__.py` (e.g. `0.2.0`), add a `## 0.2.0` section to `CHANGELOG.md`,
-   then commit and push to `main`.
+1. Update `__version__` in `app/__init__.py` (e.g. `0.2.0`) and add a `## 0.2.0` section to `CHANGELOG.md`.
    - **New locker firmware:** put `locker-merged.bin` in `firmware/` and update `firmware/manifest.json`
      (`version`, `protocol`, and a short `notes` line).
    - **Breaking locker change:** also raise `protocol` in the manifest and `MODULE_PROTOCOL_MIN` in `app/config.py`
      (see `PROTOCOL.md`). The update notice will then warn about it before anyone installs.
-2. On GitHub, go to **Releases → Draft a new release**, type the tag `v0.2.0` (choose *Create new tag on publish*,
-   target `main`), and click **Publish release**. Leave the description empty to use the changelog section.
-3. GitHub Actions builds `smartlocker.zip` and its `.sha256` and attaches them to the release, in about a minute.
-   Every locker sees it within a day, or immediately with **Check for updates**.
+2. Commit and push to `main`.
+
+That's it. GitHub Actions sees the new version, then creates the `v0.2.0` tag and release, with the changelog
+section as release notes. It attaches `smartlocker.zip`, its `.sha256`, and `release.json`. Pushes that don't
+change the version don't publish anything. Every locker sees the new release within a day, or immediately with
+**Check for updates**.
 
 To run your own fork, set `LOCKER_UPDATE_REPO=<you>/<repo>` in `/etc/smartlocker.env` so lockers take
 updates from your releases.
