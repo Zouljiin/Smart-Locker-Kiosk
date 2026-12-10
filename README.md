@@ -16,7 +16,9 @@ under Raspberry Pi OS (Ubuntu Server also works).
   - no dongles or accessories, with a short explanation and picture of what a dongle is
 - **Switch lockers** if the device doesn't fit
 - **Full lockers:** if every locker of a size is taken, the kiosk offers the next size up
-- **Large touch targets** sized for the 800×480 screen, and the kiosk returns to the start screen when idle
+- **Works on any screen size:** landscape or portrait, with rotation for screens mounted sideways and touch that follows it
+- **Large touch targets**, and the kiosk returns to the start screen when idle
+- **Optional screen saver** and mouse pointer
 - **Large 12-hour clock with the date** on the start screen
 - **Editable greeting** and second line on the start screen
 
@@ -38,6 +40,7 @@ under Raspberry Pi OS (Ubuntu Server also works).
 - **Settings:** business name, PIN length and lockout, weight threshold, timeouts, email, and whether the kiosk shows the staff-card hint
 
 **Lockers and hardware**
+- **Runs on any Raspberry Pi 3 or newer**, and the installer detects the Pi model and screen
 - **One ESP32 per locker** on a USB hub; adding a locker means plugging it in
 - **Lockers recognized by chip ID**, so it doesn't matter which USB port they're in
 - **Item detection by weight** (load cells): sees anything from a phone to a 50+ lb PC
@@ -75,11 +78,50 @@ until then the app can be tried with the built-in simulator.
 
 ## What you need
 
-- Raspberry Pi 3B or newer, official 7" touchscreen, and a good power supply
-- A USB RFID reader in keyboard mode, for staff cards
-- Per locker: an ESP32 (e.g. D1 mini ESP32), a 12 V electric cabinet latch with a door switch, 4 half-bridge
-  load cells with an HX711, and a MOSFET driver
-- A powered USB hub and a 12 V supply for the locks
+- **A Raspberry Pi 3 or newer** and a good power supply. See [Compatibility](#compatibility) for the full list.
+- **A screen.** Any of these:
+  - the official Raspberry Pi Touch Display (7")
+  - the Touch Display 2 (5" or 7")
+  - an HDMI touchscreen or monitor
+  - another DSI (ribbon cable) screen
+  - no screen at all, using only the web console
+
+  The kiosk scales to any resolution, landscape or portrait.
+- **A USB RFID reader** in keyboard mode, for staff cards.
+- **Per locker:** an ESP32 (e.g. D1 mini ESP32), a 12 V electric cabinet latch with a door switch, 4 half-bridge
+  load cells with an HX711, and a MOSFET driver.
+- **A powered USB hub** and a 12 V supply for the locks.
+
+## Compatibility
+
+**Raspberry Pi models**
+
+| Pi | Support | Notes |
+|---|---|---|
+| Pi 3B, 3B+ | ✅ Supported | Tested on a Pi 3B with the original 7" Touch Display |
+| Pi 4, Pi 5 | ✅ Supported | |
+| Pi 400, Pi 500 | ✅ Supported | No DSI connector: use an HDMI screen |
+| Compute Module 4 / 5 | ✅ Supported | The installer asks which DSI connector the screen uses |
+| Pi 3A+, Zero 2 W | ⚠️ Limited | 512 MB of memory: it works, but the kiosk can be slow. The installer warns first. |
+| Pi 1, Pi 2, Zero, Zero W | ❌ Not supported | Too old for a modern web browser. The installer stops with a message. |
+
+**Screens**
+
+| Screen | Support | Notes |
+|---|---|---|
+| Raspberry Pi Touch Display (7", 800×480) | ✅ Tested | Usually detected automatically |
+| Raspberry Pi Touch Display 2 (5" or 7", 720×1280) | ✅ Supported | Portrait panel; the kiosk switches to its portrait layout. Use **Settings → Screen → Rotation** if you mount it sideways. |
+| HDMI touchscreens and monitors | ✅ Supported | Detected by name and resolution; USB touch works with no drivers |
+| Other DSI screens | ✅ Supported | Type the `dtoverlay=` line from the screen's instructions when the installer asks |
+| SPI "hat" screens (small GPIO screens with their own driver) | ❌ Not supported | They don't use the Pi's normal display system |
+| No screen | ✅ Supported | Web console only; no kiosk is installed |
+
+**Operating systems:** Raspberry Pi OS (Bookworm or Trixie, Lite or Desktop, 32- or 64-bit), plus Ubuntu Server 24.04 / 26.04.
+
+Only the Pi 3B with the original 7" Touch Display has been confirmed on real hardware so far. The rest is expected
+to work from how it's built and from testing with simulated screens. If you've tried another setup, please
+[report it](https://github.com/Zouljiin/Smart-Locker-Kiosk/issues/new?template=compatibility-report.yml), whether
+it worked or not, so this table can be kept accurate.
 
 ## 1. Install Raspberry Pi OS
 
@@ -116,11 +158,21 @@ curl -fsSL https://raw.githubusercontent.com/Zouljiin/Smart-Locker-Kiosk/main/sc
 ```
 It downloads the latest release, verifies it, and asks a few questions:
 - **Business name**
-- **Network name:** the admin page will be at `http://lockers.local:8000/admin`
+- **Network name**, only if the Pi still has a default name like `raspberrypi`
+- **Screen:** it shows what it detected, for example *"Raspberry Pi Touch Display (7", 800×480), touch on DSI-1"*,
+  and asks you to confirm. If you answer no, or nothing was detected, you choose from a list:
+  - Touch Display
+  - Touch Display 2 (5" or 7")
+  - HDMI
+  - another DSI screen (you type its overlay line)
+  - no screen
+
+  It only changes the Pi's display settings when you pick from that list.
 - **Admin password**
 - **Lockers connected yet?** If not, it starts in demo mode
 - **Monthly email** (optional)
 
+Before any questions, it checks the Pi model. It stops on Pis that are too old, and warns on 512 MB models.
 Then it installs on its own (about 10 minutes) and offers to reboot. After the reboot, the touchscreen shows the kiosk.
 
 Running the same command again updates an existing install and keeps your settings.
@@ -242,12 +294,24 @@ sudo smartlocker status
 
 ## Kiosk display notes
 
+- **Settings → Screen** in the web console shows:
+  - the Pi model
+  - the screen and touch input the Pi detects
+  - the screen chosen at install
+
+  It also has these settings:
+  - **Rotation** (0°, 90°, 180°, 270°) for a screen mounted sideways or upside down. Taps follow the rotation automatically.
+  - **Screen saver:** blank the start screen after an idle time; a touch wakes it.
+  - **Show a mouse pointer**, for setups with a mouse instead of touch.
+- **Any resolution:** the kiosk is designed at 800×480 and scales to fill any screen. Portrait screens get their
+  own layout, with stacked buttons and the keypad below.
 - **Raspberry Pi OS:** the touchscreen runs **Cage**, a minimal full-screen window manager, with **Chromium**
   in kiosk mode, started by the `smartlocker-cage` service. The Pi boots straight to the kiosk with no desktop.
   To get a desktop back:
   `sudo systemctl disable smartlocker-cage && sudo systemctl set-default graphical.target && sudo reboot`
 - **Ubuntu:** the touchscreen runs **Ubuntu Frame** with the **WPE WebKit kiosk** snap.
-- **Screen upside down after mounting:** tell me which OS you're on and I'll give you the exact setting.
+- **Changing screens:** run the install command again and answer **no** to "Is that right?" to pick a different
+  screen. The display settings the installer added are in a marked block at the end of `/boot/firmware/config.txt`.
 
 ## Releasing a new version (maintainers)
 

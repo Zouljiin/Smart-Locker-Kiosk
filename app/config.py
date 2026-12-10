@@ -72,6 +72,9 @@ DEFAULT_SETTINGS = {
     "theme_secondary": "#212935",     # second button (Drop-off) and accents
     "logo_file": "",                  # uploaded logo in DATA_DIR/branding (replaces the business name)
     "logo_light_file": "",            # optional logo for the light theme (e.g. dark text)
+    "screen_rotation": "0",           # 0 / 90 / 180 / 270: how the screen is mounted
+    "show_pointer": "0",              # 1 = show a mouse pointer (setups with a mouse instead of touch)
+    "screensaver_min": "0",           # blank the kiosk after this many idle minutes (0 = never)
     "branding_enabled": "1",          # 1 = use logo and colors above; 0 = default look (saved branding kept)
     "theme_mode": "dark",             # dark | light | auto (by time of day)
     "light_from": "07:00",            # auto mode: light theme between these times

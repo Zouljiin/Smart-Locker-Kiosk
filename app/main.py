@@ -117,6 +117,9 @@ def _branding():
             "show_staff_hint": s.get("show_staff_hint", "1") == "1",
             "greeting": s.get("kiosk_greeting") or d["kiosk_greeting"],
             "subtitle": s.get("kiosk_subtitle", d["kiosk_subtitle"]),
+            "rotation": int(s.get("screen_rotation") or 0),
+            "show_pointer": s.get("show_pointer", "0") == "1",
+            "screensaver_min": int(s.get("screensaver_min") or 0),
             "theme_mode": s.get("theme_mode", "dark"),
             "light_from": s.get("light_from", "07:00"),
             "light_until": s.get("light_until", "19:00"),
@@ -547,6 +550,17 @@ def staff_system(action: str, name: str = Depends(staff)):
     return {"ok": True, "simulated": not ran}
 
 
+@app.get("/api/staff/screen")
+def staff_screen(_: str = Depends(staff)):
+    """What the Pi detects right now (model, screen, touch), for the Settings page."""
+    import os
+    from . import screen
+    d = screen.detect()
+    d["summary"] = screen.summary_line(d)
+    d["installed_as"] = os.environ.get("LOCKER_SCREEN", "")
+    return d
+
+
 @app.get("/api/staff/settings")
 def staff_settings(_: str = Depends(staff)):
     s = {k: v for k, v in db.all_settings().items() if k in config.DEFAULT_SETTINGS}
@@ -572,6 +586,8 @@ def staff_settings_save(body: dict, name: str = Depends(staff)):
             raise HTTPException(400, "The greeting must be 1 to 60 characters")
         if k == "kiosk_subtitle" and len(str(v)) > 120:
             raise HTTPException(400, "The second line can be up to 120 characters")
+        if k == "screen_rotation" and str(v) not in ("0", "90", "180", "270"):
+            raise HTTPException(400, "Rotation must be 0, 90, 180 or 270")
         if k == "theme_mode" and v not in ("dark", "light", "auto"):
             raise HTTPException(400, "theme_mode must be dark, light or auto")
         if k in ("light_from", "light_until"):

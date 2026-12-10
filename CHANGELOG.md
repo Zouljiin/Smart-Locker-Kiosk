@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.3.0
+
+Support for more Raspberry Pis and screens.
+
+- **Installer checks the Pi model:** stops on Pis too old for a modern browser (Pi 1, Pi 2, Zero, Zero W) and warns on 512 MB models (Pi 3A+, Zero 2 W)
+- **Installer detects the screen and asks you to confirm.** If you answer no, or nothing is found, you pick from:
+  - Touch Display (7")
+  - Touch Display 2 (5" or 7")
+  - HDMI
+  - another DSI screen (you type its overlay line)
+  - no screen
+
+  Pi 5 and Compute Modules also get a connector question. Display settings are only changed for a manual choice, in a marked block of `config.txt`.
+  - Fix: earlier versions turned on the original 7" display driver whenever no DSI screen was found, which was wrong for HDMI screens and the Touch Display 2
+- **"No screen" option:** web console only, with no kiosk installed
+- **Kiosk scales to any resolution,** landscape or portrait, with a portrait layout (stacked buttons, keypad below)
+- **Settings → Screen:**
+  - shows the detected Pi, screen and touch input
+  - rotation (0/90/180/270) with touch that follows it
+  - an optional screen saver
+  - an optional mouse pointer
+- **README:** compatibility tables, and a GitHub form for compatibility reports
+
 ## 0.2.3
 
 - Web console: "Drop-offs & pickups" and "History" are combined into one **Activity** tab, with a switch between Drop-offs & pickups and All activity, a period selector (today to a year), totals, highlighted problems, and a CSV download that follows the current view. Every event now has a readable name.

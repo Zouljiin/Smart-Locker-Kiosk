@@ -45,7 +45,8 @@
   .s-busy{border-top-color:#7a6fd0} .p-busy{background:#7a6fd0}
   .s-attention{border-top-color:var(--bad)} .p-attention{background:var(--bad)}
   .s-offline{border-top-color:#9aa3ad; opacity:.75} .p-offline{background:#9aa3ad}
-  .kv{font-size:14px; margin:8px 0; color:var(--kv)} .kv span{color:var(--muted)}
+  .kv{font-size:14px; margin:8px 0; color:var(--kv); font-feature-settings:"calt" 0}
+  td{font-feature-settings:"calt" 0} .kv span{color:var(--muted)}
   .acts{display:flex; flex-wrap:wrap; gap:6px; margin-top:10px}
   button.b{font:inherit; font-size:13.5px; border:1px solid var(--line); background:var(--btn); color:var(--text);
     padding:6px 10px; border-radius:8px; cursor:pointer}
@@ -249,7 +250,25 @@
 
   <section class="tab" id="t-settings">
     <h2>Settings</h2>
-    <h3 style="margin-top:0">Demo mode</h3>
+    <h3 style="margin-top:0">Screen</h3>
+    <div class="box" id="screenBox">
+      <div id="screenInfo" class="kv" style="margin-top:0">Checking…</div>
+      <div class="form" style="margin-top:12px">
+        <label>Rotation<select id="scrRot">
+          <option value="0">Normal</option><option value="90">Rotate 90°</option>
+          <option value="180">Upside down (180°)</option><option value="270">Rotate 270°</option></select></label>
+        <label>Screen saver<select id="scrSaver">
+          <option value="0">Never</option><option value="5">After 5 minutes idle</option><option value="15">After 15 minutes idle</option>
+          <option value="30">After 30 minutes idle</option><option value="60">After 1 hour idle</option></select></label>
+        <label style="flex-direction:row;align-items:center;gap:8px;align-self:center;margin-top:16px">
+          <input type="checkbox" id="scrPointer"> Show a mouse pointer (for a mouse instead of touch)</label>
+        <button class="b p" style="align-self:flex-end" onclick="saveScreen()">Save screen settings</button>
+      </div>
+      <p class="muted" style="font-size:13px;margin:8px 0 0">Rotation is for a screen mounted on its side or upside down; taps follow it automatically.
+        If 90° comes out the wrong way, choose 270°. The screen saver blanks the kiosk's start screen after the idle time; a touch wakes it.
+        The kiosk picks up changes within a few seconds.</p>
+    </div>
+    <h3>Demo mode</h3>
     <div class="box" id="demoBox">Loading…</div>
     <h3>Software updates</h3>
     <div class="box" id="updBox">Loading…</div>
@@ -561,7 +580,7 @@ async function refresh(){
     if (tab==="modules") await loadModules();
     if (tab==="staff") await loadStaff();
     if (tab==="branding") return loadBranding();   // no auto-refresh while editing
-    if (tab==="settings"){ loadUpdates(false); loadDemo(); return loadSettings(); }   // no auto-refresh while editing
+    if (tab==="settings"){ loadUpdates(false); loadDemo(); loadScreen(); return loadSettings(); }   // no auto-refresh while editing
   } catch(e){}
   timer=setTimeout(refresh, tab==="activity"?10000:3000);
 }
@@ -730,6 +749,31 @@ async function loadStaff(){
 }
 async function addStaff(){ try{ await api("/api/staff/staff",{name:$("sname").value, card_id:$("scard").value}); $("sname").value=$("scard").value=""; refresh(); }catch(e){ alert(e.message); } }
 async function delStaff(id,name){ if(!confirm("Remove "+name+"'s card?")) return; try{ await api("/api/staff/staff/"+id,null,"DELETE"); refresh(); }catch(e){ alert(e.message); } }
+
+// ---------------------------------------------------------------- screen
+const KIND={detected:"Detected automatically", td1:'Raspberry Pi Touch Display (7")', "td2-7":'Raspberry Pi Touch Display 2 (7")',
+            "td2-5":'Raspberry Pi Touch Display 2 (5")', hdmi:"HDMI screen", "dsi-other":"Other DSI screen", none:"No screen"};
+async function loadScreen(){
+  try {
+    const [d, s] = await Promise.all([api("/api/staff/screen"), api("/api/staff/settings")]);
+    const p=d.pi;
+    const sup = p.support==="unsupported" ? `<span style="color:var(--bad)"> · not supported: ${esc(p.reason)}</span>`
+              : p.support==="limited" ? `<span style="color:var(--note)"> · ${esc(p.reason)}</span>` : "";
+    $("screenInfo").innerHTML = `<span>This Pi:</span> ${esc(p.model)} · ${p.memory_mb?p.memory_mb+" MB":""}${sup}<br>
+      <span>Screen:</span> ${esc(d.summary)}${d.screen&&d.screen.orientation?" · "+d.screen.orientation:""}<br>
+      ${d.touch_devices.length?`<span>Touch input:</span> ${esc(d.touch_devices.join(", "))}<br>`:`<span>Touch input:</span> none detected<br>`}
+      ${d.other_screens.length?`<span>Also connected:</span> ${esc(d.other_screens.join(", "))}<br>`:""}
+      ${d.installed_as?`<span>Chosen at install:</span> ${esc(KIND[d.installed_as]||d.installed_as)}`:""}`;
+    const sv=$("scrSaver"), mins=s.screensaver_min||"0";
+    if (![...sv.options].some(o=>o.value===mins)) sv.add(new Option(`After ${mins} minute${mins==="1"?"":"s"} idle`, mins));
+    $("scrRot").value=s.screen_rotation||"0"; sv.value=mins; $("scrPointer").checked=s.show_pointer==="1";
+  } catch(e){ $("screenInfo").textContent="Couldn't read the screen details."; }
+}
+async function saveScreen(){
+  try { await api("/api/staff/settings",{screen_rotation:$("scrRot").value, screensaver_min:$("scrSaver").value,
+                                          show_pointer:$("scrPointer").checked?"1":"0"}); alert("Saved. The kiosk updates within a few seconds."); }
+  catch(e){ alert(e.message); }
+}
 
 // -------------------------------------------------------------- settings
 async function loadSettings(){

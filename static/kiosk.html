@@ -12,10 +12,17 @@
     --ok:#2e9e5b; --warn:#f2a900; --info:#3d7bd9;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; touch-action:manipulation}
-  *, *::before, *::after{cursor:none !important}
+  html:not(.pointer), html:not(.pointer) *, html:not(.pointer) *::before, html:not(.pointer) *::after{cursor:none !important}
   html,body{margin:0; height:100%; background:var(--bg); color:var(--text);
     font-family:"Inter","Ubuntu","Segoe UI",Roboto,"DejaVu Sans",Helvetica,Arial,sans-serif; overflow:hidden; cursor:none}
+  /* The kiosk is designed at 800x480 (landscape) or 480x800 (portrait) and scaled
+     to fill whatever screen it's on; rotation is done here too, so touch always lines up. */
+  #stage{position:absolute; top:0; left:0; width:800px; height:480px; transform-origin:0 0; overflow:hidden}
   .screen{position:absolute; inset:0; display:none; flex-direction:column; padding:18px 24px}
+  #saver{position:fixed; inset:0; background:#000; display:none; z-index:50}
+  #saver.on{display:block}
+  #saverMsg{position:absolute; color:#3a3f46; font-size:18px; white-space:nowrap; transition:left 1s, top 1s}
+  html.pointer, html.pointer *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M3 2l15 11h-7l4 8-3 1.5-4-8L3 19z' fill='white' stroke='black' stroke-width='1.3'/%3E%3C/svg%3E") 3 2, default !important}
   .screen.active{display:flex}
   .top{display:flex; align-items:center; justify-content:space-between; min-height:44px}
   .brand{font-size:15px; color:var(--muted); letter-spacing:.3px}
@@ -143,6 +150,37 @@
   .danger{background:#7a1f1f; color:#fff}
   .demotag{display:none; background:#3d7bd9; color:#fff; font-weight:700; font-size:14px; letter-spacing:.5px;
     padding:4px 12px; border-radius:20px}
+  /* ---- portrait layout (480 wide) ---- */
+  #stage.portrait .screen{padding:16px 16px}
+  #stage.portrait #home .brand img{max-width:250px; max-height:72px}
+  #stage.portrait #home .clock{font-size:34px}
+  #stage.portrait #home .clock small{font-size:17px}
+  #stage.portrait #home .date{font-size:14px}
+  #stage.portrait #home .top{flex-wrap:wrap; row-gap:6px}
+  #stage.portrait .demotag{order:3; width:100%; text-align:center}
+  #stage.portrait #home h1{font-size:56px; max-width:448px}
+  #stage.portrait #home h1.two{font-size:40px}
+  #stage.portrait #home .sub{max-width:440px}
+  #stage.portrait .bigbtns{flex-direction:column; flex:0 1 380px; gap:16px; max-width:448px}
+  #stage.portrait .bigbtns button{font-size:32px}
+  #stage.portrait .pinwrap{flex-direction:column; gap:16px; justify-content:center}
+  #stage.portrait .pinleft{flex:0 0 auto}
+  #stage.portrait .keypad{grid-template-columns:repeat(3, 112px); grid-auto-rows:80px}
+  #stage.portrait .dots{justify-content:center}
+  #stage.portrait .types button{height:auto; min-height:92px; padding:12px 18px; font-size:24px}
+  #stage.portrait .split{flex-direction:column; align-items:stretch}
+  #stage.portrait .cords{width:auto; flex-direction:row}
+  #stage.portrait .cords .cord{flex:1}
+  #stage.portrait .lockno{font-size:110px}
+  #stage.portrait .row{flex-wrap:wrap; justify-content:center}
+  #stage.portrait .card{width:auto !important; max-width:calc(100% - 20px); max-height:calc(100% - 40px) !important}
+  #stage.portrait .kbd button{width:38px; height:44px; font-size:17px}
+  #stage.portrait .kbd button.w{width:72px}
+  #stage.portrait #staff .top{flex-wrap:wrap; row-gap:6px}
+  #stage.portrait .hdrbtn{padding:0 10px; font-size:15px}
+  #stage.portrait .grid{grid-template-columns:repeat(3, 1fr)}
+  #stage.portrait #notice .confirm{font-size:19px}
+
   /* ---- light theme ---- */
   html[data-theme=light]{
     --bg:#f3f5f8; --panel:#ffffff; --panel2:#e6eaf0; --line:#d3d9e2;
@@ -168,6 +206,7 @@
 </style>
 </head>
 <body>
+<div id="stage">
 
 <!-- HOME ------------------------------------------------------------->
 <section class="screen active" id="home">
@@ -292,6 +331,9 @@
 
 <div class="sheet" id="sheet"><div class="card" id="sheetCard"></div></div>
 <div class="toast" id="toast"></div>
+</div>
+<!-- screen saver: covers the whole screen, outside the (possibly rotated) stage -->
+<div id="saver"><div id="saverMsg">Touch the screen to start</div></div>
 
 <script>
 const NO_CORD = `<svg width="96" height="65" viewBox="0 0 92 62" aria-hidden="true"><path d="M46 47 C 46 56, 34 58, 22 59" fill="none" stroke="#9aa6b6" stroke-width="4.5" stroke-linecap="round"/>
@@ -373,6 +415,49 @@ function bumpIdle(){
 document.addEventListener("pointerdown", bumpIdle, true);
 
 
+// ---------------------------------------------------------- screen layout
+// Scale the 800x480 (or 480x800 portrait) design to the real screen, rotating
+// if the screen is mounted turned. Touch follows automatically.
+const PREVIEW = new URLSearchParams(location.search).has("preview");
+let screenCfg = {rotation:0};
+function layout(){
+  const W=innerWidth, H=innerHeight, rot = PREVIEW ? 0 : (screenCfg.rotation||0);
+  const w = rot%180 ? H : W, h = rot%180 ? W : H;          // size as the viewer sees it
+  const portrait = h > w * 1.1;
+  const bw = portrait ? 480 : 800, bh = portrait ? 800 : 480;
+  const s = Math.min(w/bw, h/bh);
+  const st=$("stage");
+  st.style.width = (w/s)+"px"; st.style.height = (h/s)+"px";
+  st.classList.toggle("portrait", portrait);
+  const tr = {0:"", 90:`translate(${W}px,0) rotate(90deg)`, 180:`translate(${W}px,${H}px) rotate(180deg)`,
+              270:`translate(0,${H}px) rotate(270deg)`}[rot] || "";
+  st.style.transform = `${tr} scale(${s})`;
+}
+addEventListener("resize", layout);
+
+// Screen saver: blank after N idle minutes on the start screen; touch to wake.
+let lastUse = Date.now();
+["pointerdown","keydown"].forEach(ev=>document.addEventListener(ev, ()=>{ lastUse=Date.now(); }, true));
+$("saver").addEventListener("pointerdown", e=>{ e.stopPropagation(); e.preventDefault(); wake(); }, true);
+document.addEventListener("keydown", ()=>{ if ($("saver").classList.contains("on")) wake(); }, true);
+function wake(){ $("saver").classList.remove("on"); lastUse=Date.now(); }
+setInterval(()=>{
+  const mins = PREVIEW ? 0 : (screenCfg.screensaver_min||0);
+  const sv=$("saver");
+  if (mins>0 && state.screen==="home" && !sv.classList.contains("on") && Date.now()-lastUse > mins*60000) sv.classList.add("on");
+  if (sv.classList.contains("on")){   // move the message so nothing burns in
+    const m=$("saverMsg"); m.style.left=Math.round(Math.random()*(innerWidth-260))+"px"; m.style.top=Math.round(Math.random()*(innerHeight-40))+"px";
+  }
+}, 20000);
+
+function applyScreen(b){
+  const next = {rotation:+b.rotation||0, show_pointer:!!b.show_pointer, screensaver_min:+b.screensaver_min||0};
+  const changed = JSON.stringify(next)!==JSON.stringify(screenCfg);
+  screenCfg = next;
+  document.documentElement.classList.toggle("pointer", next.show_pointer);
+  if (changed) layout();
+}
+
 // Branding: logo (replaces the business name) and theme colors, with text
 // colors picked automatically so labels stay readable on any color.
 function textOn(hex){
@@ -429,7 +514,7 @@ function setGreeting(g, s){
   });
 }
 async function refreshInfo(){
-  try { info = await api("/api/kiosk/info"); applyBranding(info);
+  try { info = await api("/api/kiosk/info"); applyScreen(info); applyBranding(info);
         $("demoTag").style.display = info.demo ? "block" : "none"; } catch(e){}
 }
 setInterval(()=>{ if (state.screen==="home") refreshInfo(); }, 5000);
@@ -801,6 +886,7 @@ async function maintRun(k){
     sheet(`<h2>${msg}</h2>${r.simulated?'<p class="sub">(Simulator mode: nothing actually happens.)</p><div class="acts"><button onclick="closeSheet()">Close</button></div>':""}`);
   } catch(e){ toast(e.message); }
 }
+layout();
 </script>
 </body>
 </html>

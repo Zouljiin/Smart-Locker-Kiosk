@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Smart Locker installer for a Raspberry Pi (3B or newer) with the official 7" touchscreen.
+# Smart Locker installer for a Raspberry Pi 3 or newer, with any supported screen
+# (official Touch Display or Touch Display 2, HDMI, other DSI) or no screen at all.
 # Works on Raspberry Pi OS (Lite or Desktop, Bookworm/Trixie) and Ubuntu Server 24.04/26.04.
 # Easiest:  curl -fsSL https://raw.githubusercontent.com/Zouljiin/Smart-Locker-Kiosk/main/scripts/get.sh | sudo bash
 # Or from the unpacked smartlocker folder:   sudo ./scripts/install.sh   [--unattended]
@@ -18,7 +19,11 @@ say(){ printf '\n\033[1;32m==> %s\033[0m\n' "$*"; }
 
 # ------------------------------------------------------------ guided setup
 UNATTENDED=0
-for arg in "$@"; do [[ "$arg" == "--unattended" ]] && UNATTENDED=1; done
+FORCE=0
+for arg in "$@"; do
+  [[ "$arg" == "--unattended" ]] && UNATTENDED=1
+  [[ "$arg" == "--force" ]] && FORCE=1
+done
 [[ "${SMARTLOCKER_UPDATE:-0}" == 1 ]] && UNATTENDED=1
 [[ -t 0 ]] || UNATTENDED=1
 
@@ -36,6 +41,78 @@ ask_secret(){ # ask_secret VAR "Question"
     [[ "$a" == "$b" ]] && break; echo "    They didn't match. Let's try again."
   done
   printf -v "$1" '%s' "$a"; }
+
+# ------------------------------------------------------ Pi + screen check
+DETECT_JSON=$(python3 "$SRC_DIR/app/screen.py" --json 2>/dev/null || echo '{}')
+dget(){ python3 -c 'import json,sys
+d=json.loads(sys.argv[1] or "{}"); v=d
+for k in sys.argv[2].split("."):
+    v = (v or {}).get(k) if isinstance(v, dict) else None
+print("" if v is None else (str(v).lower() if isinstance(v, bool) else v))' "$DETECT_JSON" "$1"; }
+PI_MODEL=$(dget pi.model); PI_SUPPORT=$(dget pi.support); PI_REASON=$(dget pi.reason)
+IS_PI5=$(dget pi.is_pi5); IS_CM=$(dget pi.is_compute_module); HAS_DSI=$(dget pi.has_dsi)
+SCREEN_FOUND=$(python3 -c 'import json,sys
+d=json.loads(sys.argv[1] or "{}"); s=d.get("screen")
+if s: print(s["description"] + (", touch" if s["touch"] else ", no touch detected") + " on " + s["connector"])' "$DETECT_JSON")
+
+if [[ "${SMARTLOCKER_UPDATE:-0}" != 1 ]]; then
+  printf '\n  This Pi: %s\n' "${PI_MODEL:-unknown}"
+  if [[ "$PI_SUPPORT" == "unsupported" && $FORCE == 0 ]]; then
+    printf '\n  \033[1;31mSorry, this Pi isn'"'"'t supported.\033[0m %s\n' "$PI_REASON"
+    echo "  (To try anyway, run the installer with --force.)"
+    exit 1
+  fi
+  if [[ "$PI_SUPPORT" == "limited" ]]; then
+    printf '\n  \033[1;33mNote:\033[0m %s\n' "$PI_REASON"
+    if [[ $UNATTENDED == 0 ]] && ! ask_yn "Continue anyway?" Y; then echo "Cancelled. Nothing was changed."; exit 0; fi
+  fi
+fi
+
+# Screen choice -> what (if anything) to add to config.txt
+SCREEN_KIND="detected"; SCREEN_LABEL="${SCREEN_FOUND:-not detected}"; SCREEN_OVERLAY=""
+dsi_port_suffix(){   # Pi 5 and Compute Modules have two DSI connectors
+  if [[ "$IS_PI5" == "true" || "$IS_CM" == "true" ]]; then
+    echo "    Which connector is the ribbon cable plugged into?" >&2
+    echo "      1) CAM/DISP 1 (or DISP1)" >&2
+    echo "      2) CAM/DISP 0 (or DISP0)" >&2
+    local p; ask p "Connector" "1"
+    [[ "$p" == 2 ]] && echo ",dsi0"
+  fi
+}
+choose_screen(){
+  echo
+  echo "  Which screen are you using?"
+  echo "    1) Raspberry Pi Touch Display (the original 7\", 800x480)"
+  echo "    2) Raspberry Pi Touch Display 2, 7\""
+  echo "    3) Raspberry Pi Touch Display 2, 5\""
+  echo "    4) HDMI screen (touch or mouse)"
+  echo "    5) Another DSI (ribbon cable) screen: I'll type its overlay line"
+  echo "    6) No screen: use the web console only"
+  local c
+  while true; do
+    ask c "Choose 1-6" ""
+    case "$c" in
+      1) SCREEN_KIND=td1;   SCREEN_LABEL='Raspberry Pi Touch Display (7")'
+         SCREEN_OVERLAY="dtoverlay=vc4-kms-dsi-7inch$(dsi_port_suffix)"; break ;;
+      2) SCREEN_KIND=td2-7; SCREEN_LABEL='Raspberry Pi Touch Display 2 (7")'
+         SCREEN_OVERLAY="dtoverlay=vc4-kms-dsi-ili9881-7inch$(dsi_port_suffix)"; break ;;
+      3) SCREEN_KIND=td2-5; SCREEN_LABEL='Raspberry Pi Touch Display 2 (5")'
+         SCREEN_OVERLAY="dtoverlay=vc4-kms-dsi-ili9881-5inch$(dsi_port_suffix)"; break ;;
+      4) SCREEN_KIND=hdmi;  SCREEN_LABEL="HDMI screen"; break ;;
+      5) SCREEN_KIND=dsi-other; SCREEN_LABEL="Other DSI screen"
+         echo "    Type the dtoverlay line from your screen's instructions, e.g. dtoverlay=vc4-kms-dsi-waveshare-panel,7_0_inch"
+         while true; do
+           local o; ask o "Overlay line" ""
+           [[ "$o" != dtoverlay=* && -n "$o" ]] && o="dtoverlay=$o"
+           if [[ "$o" =~ ^dtoverlay=[A-Za-z0-9_.-]+(,[A-Za-z0-9_.=-]+)*$ ]]; then SCREEN_OVERLAY="$o"; break; fi
+           echo "    That doesn't look like an overlay line. Try again."
+         done
+         break ;;
+      6) SCREEN_KIND=none;  SCREEN_LABEL="No screen (web console only)"; break ;;
+      *) echo "    Please type a number from 1 to 6." ;;
+    esac
+  done
+}
 
 EXISTING=0
 if [[ -f "$DATA_DIR/locker.db" ]] && grep -q admin_pw_hash "$DATA_DIR/locker.db" 2>/dev/null; then EXISTING=1; fi
@@ -65,6 +142,14 @@ if [[ $UNATTENDED == 0 ]]; then
         ;;
     esac
     echo
+    if [[ -n "$SCREEN_FOUND" ]]; then
+      echo "  Screen found: $SCREEN_FOUND"
+      if ! ask_yn "Is that right?" Y; then choose_screen; fi
+    else
+      echo "  No screen was detected. (It may be off or unplugged, or need a driver.)"
+      choose_screen
+    fi
+    echo
     echo "  Choose a password for the web console."
     ask_secret SET_PW "Web console password"
     echo
@@ -89,6 +174,7 @@ if [[ $UNATTENDED == 0 ]]; then
     echo "  Ready to install:"
     echo "    Business name:  $SET_NAME"
     [[ -n "$SET_HOST" ]] && echo "    Network name:   $SET_HOST"
+    echo "    Screen:         $SCREEN_LABEL"
     echo "    Lockers:        $([[ $SET_SIM == 1 ]] && echo "demo mode (5 virtual lockers)" || echo "real locker modules")"
     echo "    Monthly email:  $([[ $SET_EMAIL == 1 ]] && echo "to $EMAIL_TO" || echo "set up later")"
     ask_yn "Install now?" Y || { echo "Cancelled. Nothing was changed."; exit 0; }
@@ -177,7 +263,11 @@ systemctl enable smartlocker.service
 systemctl restart smartlocker.service
 
 . /etc/os-release
-if [[ "${ID:-}" == "ubuntu" ]]; then
+if [[ "$SCREEN_KIND" == "none" ]]; then
+  say "No screen: skipping the kiosk display (the web console works as usual)"
+  systemctl disable --now smartlocker-cage.service 2>/dev/null || true
+  systemctl disable smartlocker-kiosk.service 2>/dev/null || true
+elif [[ "${ID:-}" == "ubuntu" ]]; then
   say "Installing the kiosk display (Ubuntu Frame + WPE web kiosk)"
   snap install ubuntu-frame
   snap install wpe-webkit-mir-kiosk
@@ -216,16 +306,31 @@ install -m 644 "$APP_DIR/systemd/50-smartlocker.rules" /etc/polkit-1/rules.d/50-
 systemctl reload polkit 2>/dev/null || systemctl restart polkit 2>/dev/null || true
 
 if [[ "${SMARTLOCKER_UPDATE:-0}" != 1 ]]; then
-  say "Checking for the official 7\" touchscreen"
   CONFIG=/boot/firmware/config.txt; [[ -f "$CONFIG" ]] || CONFIG=/boot/config.txt
-  if ls /sys/class/drm/ 2>/dev/null | grep -q DSI; then
-    echo "DSI display detected."
-  elif [[ -f "$CONFIG" ]] && ! grep -q "vc4-kms-dsi-7inch" "$CONFIG"; then
-    echo "No DSI display found; enabling the official 7\" display overlay in $CONFIG"
-    cp "$CONFIG" "$CONFIG.bak.$(date +%s)"
-    printf '\n# Official Raspberry Pi 7" touchscreen (added by smartlocker)\n[all]\ndtoverlay=vc4-kms-dsi-7inch\n' >> "$CONFIG"
-    NEED_REBOOT=1
+  # A confirmed, detected screen is already working: leave its settings exactly as they are.
+  if [[ -f "$CONFIG" && "$SCREEN_KIND" != "detected" ]]; then
+    # Replace anything an earlier run of this installer added with the new choice (if any).
+    BEFORE=$(cat "$CONFIG")
+    python3 - "$CONFIG" "$SCREEN_OVERLAY" <<'PY'
+import re, sys
+path, overlay = sys.argv[1], sys.argv[2]
+text = open(path).read()
+text = re.sub(r'\n?# Official Raspberry Pi 7" touchscreen \(added by smartlocker\)\n\[all\]\ndtoverlay=vc4-kms-dsi-7inch\n', "\n", text)
+text = re.sub(r"\n?# >>> smartlocker display.*?# <<< smartlocker display\n", "\n", text, flags=re.S)
+text = text.rstrip("\n") + "\n"
+if overlay:
+    text += ("\n# >>> smartlocker display (managed by the locker installer)\n[all]\n"
+             + overlay + "\n# <<< smartlocker display\n")
+open(path, "w").write(text)
+PY
+    if [[ "$BEFORE" != "$(cat "$CONFIG")" ]]; then
+      printf '%s\n' "$BEFORE" > "$CONFIG.bak.$(date +%s)"
+      say "Screen: $SCREEN_LABEL${SCREEN_OVERLAY:+ ($SCREEN_OVERLAY added to $CONFIG)}"
+      NEED_REBOOT=1
+    fi
   fi
+  grep -q '^LOCKER_SCREEN=' "$ENV_FILE" && sed -i "s|^LOCKER_SCREEN=.*|LOCKER_SCREEN=$SCREEN_KIND|" "$ENV_FILE" \
+    || printf '\n# Screen chosen at install (detected, td1, td2-7, td2-5, hdmi, dsi-other, none)\nLOCKER_SCREEN=%s\n' "$SCREEN_KIND" >> "$ENV_FILE"
 fi
 
 if [[ "${SMARTLOCKER_UPDATE:-0}" == 1 ]]; then exit 0; fi   # running from the updater

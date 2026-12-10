@@ -1,0 +1,65 @@
+name: Compatibility report
+description: Tell us how Smart Locker Kiosk works on your Pi and screen (working or not).
+title: "Compatibility: <Pi model> + <screen>"
+labels: ["compatibility"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing! Reports of setups that work are just as useful as ones that don't.
+        Tip: **Web console → Settings → Screen** shows your Pi model, screen and touch input; you can copy them from there.
+  - type: input
+    id: pi
+    attributes:
+      label: Raspberry Pi model
+      description: e.g. "Raspberry Pi 4 Model B, 4 GB"
+    validations:
+      required: true
+  - type: input
+    id: screen
+    attributes:
+      label: Screen
+      description: Make, model, size and resolution, and how it connects (DSI ribbon or HDMI). e.g. "Waveshare 10.1 inch HDMI, 1280x800, USB touch"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Raspberry Pi OS Lite (64-bit)
+        - Raspberry Pi OS with desktop (64-bit)
+        - Raspberry Pi OS (32-bit)
+        - Ubuntu Server
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Smart Locker Kiosk version
+      description: Web console → Settings → Software updates → Installed version
+  - type: dropdown
+    id: result
+    attributes:
+      label: How did it go?
+      options:
+        - Everything works
+        - Works, with small problems (describe below)
+        - Doesn't work (describe below)
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: What did you check?
+      options:
+        - label: The installer detected the screen correctly
+        - label: The kiosk fills the screen properly
+        - label: Taps land in the right place
+        - label: Rotation works (if you use it)
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: What happened, any error messages, and any settings you had to change (e.g. the dtoverlay line you used).
