@@ -21,7 +21,13 @@
   h2{margin:0 0 12px; font-size:20px} h3{margin:18px 0 8px; font-size:16px}
   .muted{color:var(--muted)}
   .cards{display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:14px}
-  .card{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; border-top:5px solid #999}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; border-top:5px solid #999;
+    display:flex; flex-direction:column}
+  .cardacts{margin-top:auto}
+  .cardacts .acts{flex-wrap:nowrap; margin-top:8px}
+  .cardacts .acts button{flex:1; white-space:nowrap; padding:6px 6px}
+  .cardacts .ghost{visibility:hidden}
+  button.b:disabled{opacity:.4; cursor:not-allowed}
   .card .hd{display:flex; justify-content:space-between; align-items:baseline}
   .card .n{font-size:24px; font-weight:700}
   .pill{font-size:12px; font-weight:700; padding:3px 9px; border-radius:20px; color:#fff; background:#888}
@@ -386,14 +392,18 @@ async function loadLockers(){
   const d=await api("/api/staff/lockers"); lockers=d.lockers;
   $("lockerCards").innerHTML = lockers.length ? lockers.map(l=>{
     const st=l.online?l.status:"offline";
+    // Row 1 is the same on every card, in the same order; buttons are greyed out rather than removed.
+    const canOpen = st!=="offline" && st!=="busy" && !l.needs_firmware;
+    const fixed = [
+      `<button class="b" onclick="flow('open',${l.id})" ${canOpen?"":"disabled"}>Open door</button>`,
+      `<button class="b" onclick="statusForm(${l.id},'${l.status}')" ${st==="busy"?"disabled":""}>Set status</button>`,
+      `<button class="b" onclick="more(${l.id})">More…</button>`];
+    // Row 2: the action for this locker's current status
     const a=[];
     if (l.needs_firmware) a.push(`<button class="b p" onclick="show('modules')">Update firmware</button>`);
-    if (st==="available") a.push(`<button class="b p" onclick="loadForm(${l.id})">Load device</button>`);
-    if (st==="dropped_off") a.push(`<button class="b p" onclick="flow('retrieve',${l.id})">Open &amp; retrieve</button>`);
-    if (st==="ready") a.push(`<button class="b" onclick="newPin(${l.id})">New PIN</button>`);
-    if (st!=="offline" && st!=="busy") a.push(`<button class="b" onclick="flow('open',${l.id})">Open door</button>`);
-    if (st!=="busy") a.push(`<button class="b" onclick="statusForm(${l.id},'${l.status}')">Set status</button>`);
-    a.push(`<button class="b" onclick="more(${l.id})">More…</button>`);
+    else if (st==="available") a.push(`<button class="b p" onclick="loadForm(${l.id})">Load device</button>`);
+    else if (st==="dropped_off") a.push(`<button class="b p" onclick="flow('retrieve',${l.id})">Open &amp; retrieve</button>`);
+    else if (st==="ready") a.push(`<button class="b p" onclick="newPin(${l.id})">New PIN</button>`);
     return `<div class="card s-${st}">
       <div class="hd"><span class="n">${l.id}</span><span>${l.needs_firmware?'<span class="pill p-attention">Needs firmware update</span> ':""}<span class="pill p-${st}">${LABEL[st]||st}</span></span></div>
       <div class="muted">${SIZE[l.size]||l.size}${l.enabled?"":" · <b>disabled</b>"}</div>
@@ -407,7 +417,7 @@ async function loadLockers(){
         <span>Door:</span> ${l.door} · <span>Weight:</span> ${l.weight_g==null?"—":Math.round(l.weight_g)+" g"}<br>
         <span>Updated:</span> ${ago(l.updated_at)}
       </div>
-      <div class="acts">${a.join("")}</div></div>`;
+      <div class="cardacts"><div class="acts">${fixed.join("")}</div><div class="acts">${a.length?a.join(""):'<button class="b ghost" tabindex="-1" aria-hidden="true">&nbsp;</button>'}</div></div></div>`;
   }).join("") : `<p class="muted">No lockers yet. Plug in a locker module and set it up on the Modules tab.</p>`;
 }
 function loadForm(id){

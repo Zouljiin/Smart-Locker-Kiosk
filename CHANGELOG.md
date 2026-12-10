@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6
+
+- Locker cards in the web console have a fixed first row (Open door · Set status · More…) that never moves; buttons that can't be used are greyed out. The status-specific action (Load device, Open & retrieve, New PIN, Update firmware) sits on its own row below, and buttons line up across all cards.
+
 ## 0.1.5
 
 - The customer's PIN shows on the locker's Pickup card in the web console (stored encrypted with the Pi's own key; the kiosk still checks PINs against a hash). PINs created before this version show "not viewable"; use New PIN to replace them.
