@@ -17,7 +17,8 @@ under Raspberry Pi OS (Ubuntu Server also works).
 - **Switch lockers** if the device doesn't fit
 - **Full lockers:** if every locker of a size is taken, the kiosk offers the next size up
 - **Large touch targets** sized for the 800×480 screen, and the kiosk returns to the start screen when idle
-- **Large 12-hour clock** on the start screen
+- **Large 12-hour clock with the date** on the start screen
+- **Editable greeting** and second line on the start screen
 
 **For staff (RFID card at the kiosk)**
 - **Load a repaired device:** the locker opens, and a PIN for the customer is generated when the door closes

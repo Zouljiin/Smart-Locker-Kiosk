@@ -18,9 +18,11 @@ StandardError=journal
 Environment=XDG_SESSION_TYPE=wayland
 # don't show a "can't connect" page while the app is still starting
 ExecStartPre=/bin/sh -c 'for i in $(seq 1 120); do curl -fs http://localhost:8000/api/kiosk/info >/dev/null && exit 0; sleep 1; done; exit 0'
-# No pointer drawn: a transparent cursor theme (installed by install.sh)
-Environment=XCURSOR_THEME=smartlocker-blank
-Environment=XCURSOR_SIZE=1
+# No pointer drawn: the only cursor theme Cage can find is a transparent one
+# (installed by install.sh as the "default" theme on its own search path)
+Environment=XCURSOR_PATH=/usr/share/smartlocker/cursors
+Environment=XCURSOR_THEME=default
+Environment=XCURSOR_SIZE=24
 # Flags tuned for a Pi 3B (1 GB RAM): GPU drawing, fewer background processes and services.
 ExecStart=/usr/bin/cage -s -- @CHROMIUM@ --kiosk --ozone-platform=wayland --noerrdialogs --disable-infobars \
   --incognito --password-store=basic --no-first-run --disable-translate \

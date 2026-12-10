@@ -16,8 +16,13 @@ toc = struct.pack("<III", IMAGE, 1, 16 + 12)
 image = struct.pack("<IIIIIIIII", 36, IMAGE, 1, 1, 1, 1, 0, 0, 0) + struct.pack("<I", 0)
 data = header + toc + image
 
-names = ["default", "left_ptr", "arrow", "pointer", "hand2", "hand1", "text", "xterm", "wait",
-         "watch", "progress", "crosshair", "grabbing", "grab", "move", "not-allowed", "help"]
+names = ["default", "left_ptr", "arrow", "top_left_arrow", "pointer", "hand", "hand1", "hand2",
+         "pointing_hand", "text", "xterm", "ibeam", "wait", "watch", "progress", "left_ptr_watch",
+         "crosshair", "cross", "grabbing", "grab", "move", "fleur", "not-allowed", "help",
+         "question_arrow", "context-menu", "cell", "copy", "alias", "no-drop", "all-scroll",
+         "col-resize", "row-resize", "e-resize", "n-resize", "ne-resize", "nw-resize", "s-resize",
+         "se-resize", "sw-resize", "w-resize", "ew-resize", "ns-resize", "nesw-resize", "nwse-resize",
+         "zoom-in", "zoom-out", "dnd-move", "dnd-copy", "dnd-none", "openhand", "closedhand"]
 for n in names:
     with open(os.path.join(cursors, n), "wb") as f:
         f.write(data)

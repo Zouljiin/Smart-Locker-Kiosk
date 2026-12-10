@@ -12,17 +12,18 @@
     --ok:#2e9e5b; --warn:#f2a900; --info:#3d7bd9;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; touch-action:manipulation}
-  body:not(.mouse) *{cursor:none !important}
+  *, *::before, *::after{cursor:none !important}
   html,body{margin:0; height:100%; background:var(--bg); color:var(--text);
     font-family:"Inter","Ubuntu","Segoe UI",Roboto,"DejaVu Sans",Helvetica,Arial,sans-serif; overflow:hidden; cursor:none}
-  body.mouse{cursor:default}
   .screen{position:absolute; inset:0; display:none; flex-direction:column; padding:18px 24px}
   .screen.active{display:flex}
   .top{display:flex; align-items:center; justify-content:space-between; min-height:44px}
   .brand{font-size:15px; color:var(--muted); letter-spacing:.3px}
-  #home .top{min-height:64px}
+  #home .top{min-height:88px; align-items:center}
   #home .brand{font-size:20px; font-weight:600; color:var(--text)}
-  #home .brand img{display:block; max-height:58px; max-width:320px; object-fit:contain}
+  #home .brand img{display:block; max-height:87px; max-width:480px; object-fit:contain}
+  #home .timebox{display:flex; flex-direction:column; align-items:flex-end; gap:4px}
+  #home .date{font-size:16px; font-weight:600; color:var(--muted)}
   #home .clock{font-size:40px; font-weight:800; color:var(--text); letter-spacing:.5px;
     font-variant-numeric:tabular-nums; line-height:1}
   #home .clock small{font-size:20px; font-weight:700; margin-left:4px; color:var(--muted)}
@@ -41,10 +42,14 @@
 
   /* home */
   #home .hello{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center}
-  #home h1{font-size:64px; margin:0 0 6px}
-  #home .sub{font-size:19px; margin-bottom:26px}
-  .bigbtns{display:flex; gap:22px; width:100%; max-width:720px}
-  .bigbtns button{flex:1; height:170px; font-size:34px; font-weight:700; display:flex;
+  #home .hello{min-height:0}
+  #home h1{font-size:64px; line-height:1.08; margin:0 0 6px; text-align:center; max-width:740px;
+    display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere}
+  #home h1.two{font-size:44px}
+  #home .sub{font-size:19px; line-height:1.3; margin:0 0 20px; text-align:center; max-width:700px;
+    display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere}
+  .bigbtns{display:flex; gap:22px; width:100%; max-width:720px; flex:0 1 170px; min-height:118px}
+  .bigbtns button{flex:1; height:auto; font-size:34px; font-weight:700; display:flex;
     flex-direction:column; align-items:center; justify-content:center; gap:8px}
   .bigbtns button small{font-size:16px; font-weight:400; opacity:.85}
   .staffhint{text-align:center; color:#5d6876; font-size:13px; margin-top:8px}
@@ -166,10 +171,11 @@
 
 <!-- HOME ------------------------------------------------------------->
 <section class="screen active" id="home">
-  <div class="top"><div class="brand" id="brand"></div><div class="demotag" id="demoTag">DEMO MODE</div><div class="clock" id="clock"></div></div>
+  <div class="top"><div class="brand" id="brand"></div><div class="demotag" id="demoTag">DEMO MODE</div>
+    <div class="timebox"><div class="clock" id="clock"></div><div class="date" id="date"></div></div></div>
   <div class="hello">
-    <h1>Hello</h1>
-    <p class="sub">What would you like to do today?</p>
+    <h1 id="greeting">Hello</h1>
+    <p class="sub" id="subtitle">What would you like to do today?</p>
     <div class="bigbtns">
       <button class="primary" onclick="go('pin')">Pickup<small>I have a PIN</small></button>
       <button class="secondary" onclick="startDropoff()">Drop-off<small>Leave a device for repair</small></button>
@@ -344,6 +350,7 @@ function tick(){
   const d=new Date(); let h=d.getHours(); const ap=h>=12?"PM":"AM"; h=h%12||12;
   const t=h+":"+String(d.getMinutes()).padStart(2,"0");
   document.querySelectorAll(".clock").forEach(e=>{ e.innerHTML = e.id==="clock" ? `${t}<small>${ap}</small>` : `${t} ${ap}`; });
+  const dt=$("date"); if (dt) dt.textContent = d.toLocaleDateString([], {weekday:"long", month:"long", day:"numeric"});
 }
 setInterval(tick, 5000); tick();
 
@@ -364,9 +371,7 @@ function bumpIdle(){
   if (secs) idleTimer = setTimeout(()=>go("home"), secs*1000);
 }
 document.addEventListener("pointerdown", bumpIdle, true);
-// Show the pointer only for a real mouse; taps on the touchscreen never reveal it.
-document.addEventListener("pointermove", e=>{ if (e.pointerType==="mouse" && (e.movementX||e.movementY)) document.body.classList.add("mouse"); });
-document.addEventListener("pointerdown", e=>{ if (e.pointerType!=="mouse") document.body.classList.remove("mouse"); }, true);
+
 
 // Branding: logo (replaces the business name) and theme colors, with text
 // colors picked automatically so labels stay readable on any color.
@@ -401,7 +406,7 @@ function renderLogo(b, t){
 setInterval(applyTheme, 30000);
 function applyBranding(b){
   lastBrand=b; applyTheme();
-  const key=[b.business_name,b.primary,b.secondary,b.show_staff_hint].join("|");
+  const key=[b.business_name,b.primary,b.secondary,b.show_staff_hint,b.greeting,b.subtitle].join("|");
   if (key===brandKey) return; brandKey=key;
   const r=document.documentElement.style;
   r.setProperty("--accent", b.primary); r.setProperty("--accent2", b.primary); r.setProperty("--accent-text", textOn(b.primary));
@@ -410,6 +415,18 @@ function applyBranding(b){
   else { r.removeProperty("--second"); r.removeProperty("--second-text"); }
 
   $("staffHint").style.visibility = b.show_staff_hint ? "visible" : "hidden";
+  setGreeting(b.greeting, b.subtitle);
+}
+// Greeting wraps to at most 2 lines; it steps down a size when it needs 2 lines.
+function setGreeting(g, s){
+  const h=$("greeting"), p=$("subtitle");
+  h.textContent = g || "Hello"; p.textContent = s || "";
+  p.style.visibility = s ? "visible" : "hidden";
+  h.classList.remove("two");
+  requestAnimationFrame(()=>{
+    const lh=parseFloat(getComputedStyle(h).lineHeight);
+    if (h.scrollHeight > lh*1.5) h.classList.add("two");
+  });
 }
 async function refreshInfo(){
   try { info = await api("/api/kiosk/info"); applyBranding(info);

@@ -223,6 +223,13 @@
             <input type="text" id="tSecondary" maxlength="7" oninput="syncColor('Secondary',this.value,true)"> <span>Secondary: the Drop-off button and accents</span></div>
           <p class="muted" style="font-size:13px;margin:4px 0 0">Text on buttons switches between light and dark automatically so it stays readable.
             Locker status colors (green, yellow, blue, red) stay the same so their meaning is always clear.</p>
+          <b style="display:block;margin-top:16px">Start screen text</b>
+          <div class="form" style="flex-direction:column;align-items:stretch;margin-top:6px">
+            <label>Greeting (large text)<input id="greetIn" maxlength="60" placeholder="Hello"></label>
+            <label>Second line<input id="subIn" maxlength="120" placeholder="What would you like to do today?"></label>
+          </div>
+          <p class="muted" style="font-size:13px;margin:4px 0 0">Each line wraps onto at most 2 lines. A two-line greeting is shown a little smaller.
+            Leave the second line empty to hide it.</p>
           <label style="display:flex;gap:8px;align-items:center;margin-top:14px">
             <input type="checkbox" id="staffHintCb"> Show "Staff: tap your card on the reader" on the kiosk start screen</label>
           <div class="acts" style="margin-top:14px">
@@ -431,6 +438,7 @@ async function loadBranding(){
   $("logoRemoveLight").disabled = !b.saved_logo_light_url;
   syncColor("Primary", b.saved_primary); syncColor("Secondary", b.saved_secondary);
   $("staffHintCb").checked = b.show_staff_hint;
+  $("greetIn").value = b.greeting; $("subIn").value = b.subtitle;
   document.querySelector(`input[name=brandMode][value="${b.branded?1:0}"]`).checked = true;
   document.querySelector(`input[name=themeMode][value="${b.theme_mode}"]`).checked = true;
   $("lightFrom").value = b.light_from; $("lightUntil").value = b.light_until;
@@ -451,6 +459,7 @@ async function saveBranding(){
   try {
     await api("/api/staff/settings", {theme_primary:$("cPrimary").value, theme_secondary:$("cSecondary").value,
                                       show_staff_hint:$("staffHintCb").checked?"1":"0",
+                                      kiosk_greeting:$("greetIn").value.trim()||"Hello", kiosk_subtitle:$("subIn").value.trim(),
                                       branding_enabled:document.querySelector("input[name=brandMode]:checked").value,
                                       theme_mode:document.querySelector("input[name=themeMode]:checked").value,
                                       light_from:$("lightFrom").value||"07:00", light_until:$("lightUntil").value||"19:00"});

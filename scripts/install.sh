@@ -193,6 +193,7 @@ else
   DEBIAN_FRONTEND=noninteractive apt-get install -y chromium || \
     DEBIAN_FRONTEND=noninteractive apt-get install -y chromium-browser
   CHROMIUM="$(command -v chromium || command -v chromium-browser)"
+  python3 "$APP_DIR/scripts/make-blank-cursor.py" /usr/share/smartlocker/cursors/default >/dev/null
   python3 "$APP_DIR/scripts/make-blank-cursor.py" /usr/share/icons/smartlocker-blank >/dev/null
   id kiosk &>/dev/null || useradd --create-home --shell /usr/sbin/nologin kiosk
   usermod -aG video,render,input kiosk

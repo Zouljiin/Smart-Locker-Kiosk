@@ -115,6 +115,8 @@ def _branding():
             "primary": (s.get("theme_primary") or d["theme_primary"]) if branded else d["theme_primary"],
             "secondary": (s.get("theme_secondary") or d["theme_secondary"]) if branded else "",
             "show_staff_hint": s.get("show_staff_hint", "1") == "1",
+            "greeting": s.get("kiosk_greeting") or d["kiosk_greeting"],
+            "subtitle": s.get("kiosk_subtitle", d["kiosk_subtitle"]),
             "theme_mode": s.get("theme_mode", "dark"),
             "light_from": s.get("light_from", "07:00"),
             "light_until": s.get("light_until", "19:00"),
@@ -563,6 +565,10 @@ def staff_settings_save(body: dict, name: str = Depends(staff)):
             import re
             if not re.fullmatch(r"#[0-9a-fA-F]{6}", str(v)):
                 raise HTTPException(400, f"{k} must be a color like #e53935")
+        if k == "kiosk_greeting" and not (1 <= len(str(v).strip()) <= 60):
+            raise HTTPException(400, "The greeting must be 1 to 60 characters")
+        if k == "kiosk_subtitle" and len(str(v)) > 120:
+            raise HTTPException(400, "The second line can be up to 120 characters")
         if k == "theme_mode" and v not in ("dark", "light", "auto"):
             raise HTTPException(400, "theme_mode must be dark, light or auto")
         if k in ("light_from", "light_until"):

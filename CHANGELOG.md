@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2
+
+- Fix: mouse pointer still visible on some setups. The kiosk now never shows a pointer, and the screen software's default cursor theme is replaced with an invisible one
+- Start screen: logo 50% larger; date shown under the clock
+- Editable start-screen text (Settings → Branding): the greeting and the second line each wrap onto up to 2 lines; a two-line greeting is shown a size smaller; leave the second line empty to hide it
+
 ## 0.2.1
 
 - Light and dark themes for the kiosk and web console, with an Automatic mode that switches by time of day (light hours are set in Settings → Branding)

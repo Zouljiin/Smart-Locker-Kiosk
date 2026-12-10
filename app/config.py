@@ -66,6 +66,8 @@ DEFAULT_SETTINGS = {
     "demo_autoplay": "1",             # demo mode: virtual customer loads/empties lockers by itself
     # branding
     "show_staff_hint": "1",           # "Staff: tap your card" line on the kiosk start screen
+    "kiosk_greeting": "Hello",        # big line on the kiosk start screen
+    "kiosk_subtitle": "What would you like to do today?",
     "theme_primary": "#e53935",       # main buttons and highlights
     "theme_secondary": "#212935",     # second button (Drop-off) and accents
     "logo_file": "",                  # uploaded logo in DATA_DIR/branding (replaces the business name)
@@ -86,6 +88,7 @@ DEFAULT_SETTINGS = {
 }
 TEXT_SETTINGS = {"business_name", "report_to", "smtp_host", "smtp_security", "smtp_user",
                  "smtp_password", "smtp_from", "theme_primary", "theme_secondary", "logo_file",
-                 "theme_mode", "light_from", "light_until", "logo_light_file"}
+                 "theme_mode", "light_from", "light_until", "logo_light_file",
+                 "kiosk_greeting", "kiosk_subtitle"}
 COLOR_SETTINGS = {"theme_primary", "theme_secondary"}
 BRANDING_DIR = DATA_DIR / "branding"
