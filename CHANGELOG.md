@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1
+
+- One-command guided install: `curl -fsSL https://raw.githubusercontent.com/Zouljiin/Smart-Locker-Kiosk/main/scripts/get.sh | sudo bash`
+- Demo mode switch on the admin page (5 virtual lockers, separate demo data) and a DEMO MODE tag on the kiosk
+- Update notice shows locker firmware changes and warns about breaking changes before installing
+- Locker firmware ships with kiosk releases but is only applied when staff choose to
+
 ## 0.1.0
 
 First release.
