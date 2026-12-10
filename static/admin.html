@@ -83,6 +83,7 @@
 <main>
   <div id="updBanner" style="display:none" class="box"></div>
   <div id="fwBanner" style="display:none" class="box"></div>
+  <div id="demoBanner" style="display:none" class="box"></div>
   <section class="tab on" id="t-lockers">
     <div class="legend">
       <span><span class="pill p-available">Available</span></span>
@@ -138,7 +139,9 @@
 
   <section class="tab" id="t-settings">
     <h2>Settings</h2>
-    <h3 style="margin-top:0">Software updates</h3>
+    <h3 style="margin-top:0">Demo mode</h3>
+    <div class="box" id="demoBox">Loading…</div>
+    <h3>Software updates</h3>
     <div class="box" id="updBox">Loading…</div>
     <h3>General</h3>
     <div class="box" id="setForm"></div>
@@ -298,9 +301,45 @@ async function checkFwBanner(){
   } catch(e){}
 }
 
+// ------------------------------------------------------------- demo mode
+let demo=null;
+async function loadDemo(){
+  try { demo = await api("/api/staff/demo"); } catch(e){ return; }
+  const on = demo.enabled;
+  $("demoBox").innerHTML = on ? `
+      <p style="margin-top:0"><b>Demo mode is ON.</b> The system is running 5 virtual lockers
+        (3 laptop, 1 desktop, 1 oversized) with separate demo data. Your real lockers and their history aren't touched.</p>
+      <p>Use the touchscreen as a customer would, and open the <a href="/sim" target="_blank">locker simulator</a>
+        to open and close doors and put items in or take them out.</p>
+      ${demo.forced ? `<p class="muted">Demo mode is forced on by LOCKER_SIM=1 in /etc/smartlocker.env.</p>` :
+        `<button class="b p" onclick="setDemo(false)">Switch back to real lockers</button>`}`
+    : `
+      <p style="margin-top:0">Try the whole system before any lockers are built or connected. Demo mode switches the kiosk and
+        this page to 5 virtual lockers with separate demo data. Switch back at any time; your real lockers, logs
+        and settings are kept as they were.</p>
+      <button class="b" onclick="setDemo(true)">Switch to demo mode</button>`;
+  const b=$("demoBanner");
+  if (on){ b.style.display="block"; b.style.background="#eef4ff"; b.style.borderColor="#9dbbf0";
+    b.innerHTML=`<b>Demo mode:</b> 5 virtual lockers, demo data only. <a href="/sim" target="_blank">Open the locker simulator</a>
+      ${demo.forced?"":` · <a href="#" onclick="setDemo(false);return false">Switch back to real lockers</a>`}`; }
+  else b.style.display="none";
+}
+async function setDemo(on){
+  const msg = on
+    ? "Switch to demo mode?\n\nThe kiosk and admin page switch to 5 virtual lockers with separate demo data. Your real lockers are not affected. The app restarts, so you'll need to sign in again."
+    : "Switch back to real lockers?\n\nDemo data is kept for next time. The app restarts, so you'll need to sign in again.";
+  if (!confirm(msg)) return;
+  try { await api("/api/staff/demo",{enabled:on}); } catch(e){ alert(e.message); return; }
+  document.body.innerHTML = `<div class="login"><h2>Switching to ${on?"demo mode":"real lockers"}…</h2><p class="muted">This takes a few seconds.</p></div>`;
+  setTimeout(async function wait(){
+    try { const r = await fetch("/api/kiosk/info"); if (r.status) { location.reload(); return; } } catch(e){}
+    setTimeout(wait, 1500);
+  }, 3000);
+}
+
 async function boot(){
   try { const m=await api("/api/staff/me"); $("me").textContent=m.name;
-    $("loginView").style.display="none"; $("appView").style.display="block"; show(tab); loadUpdates(false); checkFwBanner(); setInterval(checkFwBanner, 60000); }
+    $("loginView").style.display="none"; $("appView").style.display="block"; show(tab); loadUpdates(false); loadDemo(); checkFwBanner(); setInterval(checkFwBanner, 60000); }
   catch(e){ showLogin(); }
 }
 async function login(){
@@ -326,7 +365,7 @@ async function refresh(){
     if (tab==="modules") await loadModules();
     if (tab==="staff") await loadStaff();
     if (tab==="history") await loadHistory();
-    if (tab==="settings"){ loadUpdates(false); return loadSettings(); }   // no auto-refresh while editing
+    if (tab==="settings"){ loadUpdates(false); loadDemo(); return loadSettings(); }   // no auto-refresh while editing
   } catch(e){}
   timer=setTimeout(refresh, (tab==="history"||tab==="activity")?10000:3000);
 }

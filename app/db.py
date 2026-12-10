@@ -70,6 +70,7 @@ def tx():
 
 def init():
     config.DATA_DIR.mkdir(parents=True, exist_ok=True)
+    new_demo = config.DB_PATH != config.REAL_DB_PATH and not config.DB_PATH.exists()
     with tx() as c:
         c.executescript(SCHEMA)
         cols = {r["name"] for r in c.execute("PRAGMA table_info(lockers)")}
@@ -77,6 +78,14 @@ def init():
             c.execute("ALTER TABLE lockers ADD COLUMN module_fw TEXT")
         if "module_proto" not in cols:
             c.execute("ALTER TABLE lockers ADD COLUMN module_proto INTEGER")
+        if new_demo and config.REAL_DB_PATH.exists():
+            # Demo data starts with the real admin password, settings and staff
+            # cards, so the same logins work. Lockers and history stay separate.
+            c.execute("ATTACH DATABASE ? AS real", (str(config.REAL_DB_PATH),))
+            c.execute("INSERT OR IGNORE INTO settings SELECT * FROM real.settings")
+            c.execute("INSERT OR IGNORE INTO staff SELECT * FROM real.staff")
+            c.commit()
+            c.execute("DETACH DATABASE real")
         for k, v in config.DEFAULT_SETTINGS.items():
             c.execute("INSERT OR IGNORE INTO settings(key, value) VALUES (?, ?)", (k, v))
 

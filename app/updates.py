@@ -142,8 +142,8 @@ def install(busy, lockers=None):
         raise RuntimeError("A locker is in use right now. Try again in a minute.")
     if i["install"].get("state") == "running":
         raise RuntimeError("An update is already being installed")
-    if config.SIMULATE:
-        raise RuntimeError("Updates can't be installed in simulator mode")
+    if config.DEV_SIM:
+        raise RuntimeError("Updates can't be installed in development mode (LOCKER_SIM=1)")
     STATUS_FILE.write_text(json.dumps({"state": "starting", "to": i["latest"], "ts": time.time()}))
     subprocess.run(["systemctl", "start", "--no-block", "smartlocker-update.service"],
                    check=True, timeout=20)

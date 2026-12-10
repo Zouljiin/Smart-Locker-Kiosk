@@ -127,6 +127,8 @@
   .log td.l{font-weight:700; text-align:center}
   .log tr.warn td.w{color:#ffb74d}
   .danger{background:#7a1f1f; color:#fff}
+  .demotag{display:none; background:#3d7bd9; color:#fff; font-weight:700; font-size:14px; letter-spacing:.5px;
+    padding:4px 12px; border-radius:20px}
   .toast{position:absolute; left:50%; bottom:18px; transform:translateX(-50%); background:#000c; padding:10px 18px;
     border-radius:12px; font-size:17px; display:none; z-index:9}
 </style>
@@ -135,7 +137,7 @@
 
 <!-- HOME ------------------------------------------------------------->
 <section class="screen active" id="home">
-  <div class="top"><div class="brand" id="brand"></div><div class="clock" id="clock"></div></div>
+  <div class="top"><div class="brand" id="brand"></div><div class="demotag" id="demoTag">DEMO MODE</div><div class="clock" id="clock"></div></div>
   <div class="hello">
     <h1>Hello</h1>
     <p class="sub">What would you like to do today?</p>
@@ -321,7 +323,8 @@ document.addEventListener("pointerdown", bumpIdle, true);
 document.addEventListener("mousemove", e=>{ if (e.movementX||e.movementY) document.body.classList.add("mouse"); });
 
 async function refreshInfo(){
-  try { info = await api("/api/kiosk/info"); $("brand").textContent = info.business_name || ""; } catch(e){}
+  try { info = await api("/api/kiosk/info"); $("brand").textContent = info.business_name || "";
+        $("demoTag").style.display = info.demo ? "block" : "none"; } catch(e){}
 }
 setInterval(()=>{ if (state.screen==="home") refreshInfo(); }, 5000);
 refreshInfo();

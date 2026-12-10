@@ -11,11 +11,17 @@ def _env(name, default):
 
 
 DATA_DIR = Path(_env("LOCKER_DATA_DIR", BASE_DIR / "data"))
-DB_PATH = DATA_DIR / "locker.db"
 FIRMWARE_DIR = Path(_env("LOCKER_FIRMWARE_DIR", BASE_DIR / "firmware"))
 
-# Run with virtual lockers instead of real USB modules.
-SIMULATE = _env("LOCKER_SIM", "0") == "1"
+# Demo mode: 5 virtual lockers instead of real USB modules, with separate data
+# (locker-demo.db) so it never mixes with real lockers. Staff turn it on/off on
+# the admin page, which creates/removes the DEMO_FLAG file and restarts the app.
+# LOCKER_SIM=1 forces it on for development on a PC (and relaxes kiosk-only checks).
+DEMO_FLAG = DATA_DIR / "demo-mode"
+DEV_SIM = _env("LOCKER_SIM", "0") == "1"
+SIMULATE = DEV_SIM or DEMO_FLAG.exists()
+DB_PATH = DATA_DIR / ("locker-demo.db" if SIMULATE and not DEV_SIM else "locker.db")
+REAL_DB_PATH = DATA_DIR / "locker.db"
 
 HOST = _env("LOCKER_HOST", "0.0.0.0")
 PORT = int(_env("LOCKER_PORT", "8000"))

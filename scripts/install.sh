@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Smart Locker installer for a Raspberry Pi (3B or newer) with the official 7" touchscreen.
 # Works on Raspberry Pi OS (Lite or Desktop, Bookworm/Trixie) and Ubuntu Server 24.04/26.04.
-# Run from the unpacked smartlocker folder:   sudo ./scripts/install.sh
+# Easiest:  curl -fsSL https://raw.githubusercontent.com/Zouljiin/Smart-Locker-Kiosk/main/scripts/get.sh | sudo bash
+# Or from the unpacked smartlocker folder:   sudo ./scripts/install.sh   [--unattended]
+# Asks a few questions first (skipped with --unattended), then installs on its own.
 # Safe to run again to update the app; your database and settings are kept.
 set -euo pipefail
 
@@ -14,10 +16,88 @@ KIOSK_URL="http://localhost:8000/kiosk"
 if [[ $EUID -ne 0 ]]; then echo "Please run with sudo: sudo ./scripts/install.sh"; exit 1; fi
 say(){ printf '\n\033[1;32m==> %s\033[0m\n' "$*"; }
 
+# ------------------------------------------------------------ guided setup
+UNATTENDED=0
+for arg in "$@"; do [[ "$arg" == "--unattended" ]] && UNATTENDED=1; done
+[[ "${SMARTLOCKER_UPDATE:-0}" == 1 ]] && UNATTENDED=1
+[[ -t 0 ]] || UNATTENDED=1
+
+ask(){      # ask VAR "Question" "default"
+  local reply; read -r -p "  $2${3:+ [$3]}: " reply; printf -v "$1" '%s' "${reply:-$3}"; }
+ask_yn(){   # ask_yn "Question" Y|N  -> exit status 0 for yes
+  local reply def="$2" hint; [[ $def == Y ]] && hint="Y/n" || hint="y/N"
+  read -r -p "  $1 [$hint]: " reply; reply="${reply:-$def}"; [[ $reply =~ ^[Yy] ]]; }
+ask_secret(){ # ask_secret VAR "Question"
+  local a b
+  while true; do
+    read -r -s -p "  $2: " a; echo
+    if [[ ${#a} -lt 8 ]]; then echo "    Use at least 8 characters."; continue; fi
+    read -r -s -p "  Type it again: " b; echo
+    [[ "$a" == "$b" ]] && break; echo "    They didn't match. Let's try again."
+  done
+  printf -v "$1" '%s' "$a"; }
+
+EXISTING=0
+if [[ -f "$DATA_DIR/locker.db" ]] && grep -q admin_pw_hash "$DATA_DIR/locker.db" 2>/dev/null; then EXISTING=1; fi
+
+SET_NAME=""; SET_HOST=""; SET_PW=""; SET_SIM=""; SET_EMAIL=0
+if [[ $UNATTENDED == 0 ]]; then
+  printf '\n\033[1mSmart Locker Kiosk setup\033[0m\n'
+  if [[ $EXISTING == 1 ]] && ask_yn "It's already installed here. Update it and keep all your settings?" Y; then
+    echo "  OK, updating and keeping your settings."
+  else
+    echo "  A few questions, then the install runs on its own (about 10 minutes)."
+    echo
+    ask SET_NAME "Business name to show on the kiosk" "Smart Lockers"
+    ask SET_HOST "Network name for this Pi (the admin page will be at http://NAME.local:8000/admin)" "lockers"
+    SET_HOST=$(echo "$SET_HOST" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9-')
+    [[ -n "$SET_HOST" ]] || SET_HOST=lockers
+    echo
+    echo "  Choose a password for the admin page."
+    ask_secret SET_PW "Admin password"
+    echo
+    if ask_yn "Are the locker modules connected yet? (No = start in demo mode with 5 virtual lockers)" N; then
+      SET_SIM=0
+    else
+      SET_SIM=1
+    fi
+    echo
+    if ask_yn "Set up the monthly emailed log now? (You can also do this later on the admin page.)" N; then
+      SET_EMAIL=1
+      ask EMAIL_TO "Send the log to (one or more addresses, separated by commas)" ""
+      ask SMTP_HOST "Mail server" "smtp.gmail.com"
+      ask SMTP_PORT "Port" "587"
+      ask SMTP_USER "Mail username (usually your email address)" ""
+      read -r -s -p "  Mail password (for Gmail, an App Password): " SMTP_PASS; echo
+    fi
+    echo
+    echo "  Ready to install:"
+    echo "    Business name:  $SET_NAME"
+    echo "    Network name:   $SET_HOST  (admin page: http://$SET_HOST.local:8000/admin)"
+    echo "    Lockers:        $([[ $SET_SIM == 1 ]] && echo "demo mode (5 virtual lockers)" || echo "real locker modules")"
+    echo "    Monthly email:  $([[ $SET_EMAIL == 1 ]] && echo "to $EMAIL_TO" || echo "set up later")"
+    ask_yn "Install now?" Y || { echo "Cancelled. Nothing was changed."; exit 0; }
+  fi
+fi
+
 say "Installing system packages"
 apt-get update
 DEBIAN_FRONTEND=noninteractive apt-get install -y python3 python3-venv python3-pip rsync curl unzip polkitd || \
   DEBIAN_FRONTEND=noninteractive apt-get install -y python3 python3-venv python3-pip rsync curl unzip policykit-1
+
+if [[ -n "$SET_HOST" && "$SET_HOST" != "$(hostname)" ]]; then
+  say "Naming this Pi '$SET_HOST' on the network"
+  if command -v raspi-config >/dev/null; then
+    raspi-config nonint do_hostname "$SET_HOST"
+  else
+    OLD_HOST=$(hostname)
+    hostnamectl set-hostname "$SET_HOST"
+    sed -i "s/\b$OLD_HOST\b/$SET_HOST/g" /etc/hosts
+    grep -q "127.0.1.1" /etc/hosts || echo "127.0.1.1 $SET_HOST" >> /etc/hosts
+  fi
+  NEED_REBOOT=1
+fi
+DEBIAN_FRONTEND=noninteractive apt-get install -y avahi-daemon >/dev/null 2>&1 || true   # NAME.local
 
 say "Creating the 'locker' service user"
 id locker &>/dev/null || useradd --system --home "$DATA_DIR" --shell /usr/sbin/nologin locker
@@ -41,7 +121,8 @@ if [[ ! -f "$ENV_FILE" ]]; then
 LOCKER_DATA_DIR=$DATA_DIR
 LOCKER_FIRMWARE_DIR=$APP_DIR/firmware
 LOCKER_PORT=8000
-# Set to 1 to run with 5 virtual lockers (no hardware). Open /sim in a browser to drive them.
+# Demo mode is switched on/off on the admin page (Settings -> Demo mode).
+# LOCKER_SIM=1 forces it on and is meant for development only.
 LOCKER_SIM=0
 # Where updates come from (GitHub owner/repo). Leave as-is unless you run your own fork.
 LOCKER_UPDATE_REPO=Zouljiin/Smart-Locker-Kiosk
@@ -58,7 +139,26 @@ install -m 644 "$APP_DIR/systemd/smartlocker-update.service" /etc/systemd/system
 mkdir -p /usr/local/lib/smartlocker
 install -m 755 "$APP_DIR/scripts/update.sh" /usr/local/lib/smartlocker/update.sh
 systemctl daemon-reload
-systemctl enable --now smartlocker.service
+
+app_cli(){ ( set -a; source "$ENV_FILE"; set +a; cd "$APP_DIR"; sudo -E -u locker "$APP_DIR/.venv/bin/python" -m app.cli "$@" ); }
+if [[ "$SET_SIM" == 1 ]]; then sudo -u locker touch "$DATA_DIR/demo-mode"; fi
+if [[ -n "$SET_PW" || -n "$SET_NAME" || $SET_EMAIL == 1 ]]; then
+  say "Saving your settings"
+  [[ -n "$SET_NAME" ]] && app_cli set-setting business_name "$SET_NAME" >/dev/null
+  [[ -n "$SET_PW" ]] && SMARTLOCKER_NEW_PASSWORD="$SET_PW" app_cli set-password
+  if [[ $SET_EMAIL == 1 ]]; then
+    app_cli set-setting report_to "$EMAIL_TO" >/dev/null
+    app_cli set-setting smtp_host "$SMTP_HOST" >/dev/null
+    app_cli set-setting smtp_port "$SMTP_PORT" >/dev/null
+    app_cli set-setting smtp_security "$([[ $SMTP_PORT == 465 ]] && echo ssl || echo starttls)" >/dev/null
+    app_cli set-setting smtp_user "$SMTP_USER" >/dev/null
+    app_cli set-setting smtp_password "$SMTP_PASS" >/dev/null
+    app_cli set-setting monthly_report_enabled 1 >/dev/null
+  fi
+  unset SET_PW SMTP_PASS
+fi
+systemctl enable smartlocker.service
+systemctl restart smartlocker.service
 
 . /etc/os-release
 if [[ "${ID:-}" == "ubuntu" ]]; then
@@ -108,10 +208,26 @@ fi
 if [[ "${SMARTLOCKER_UPDATE:-0}" == 1 ]]; then exit 0; fi   # running from the updater
 
 say "Done"
-echo "Kiosk:      $KIOSK_URL  (shown on the touchscreen after a reboot)"
-echo "Admin page: http://$(hostname -I | awk '{print $1}'):8000/admin  (from any computer on your network)"
-echo
-if ! grep -q admin_pw_hash "$DATA_DIR/locker.db" 2>/dev/null; then
-  echo "NEXT: set the admin password:   sudo smartlocker set-password"
+IP=$(hostname -I | awk '{print $1}')
+HOSTNAME_NOW="${SET_HOST:-$(hostname)}"
+echo "Touchscreen: shows the locker kiosk after a reboot."
+echo "Admin page:  http://$HOSTNAME_NOW.local:8000/admin   (or http://$IP:8000/admin)"
+if ! app_cli has-password >/dev/null 2>&1; then
+  echo
+  echo "Next: set the admin page password:   sudo smartlocker set-password"
 fi
-if [[ "${NEED_REBOOT:-0}" == 1 ]]; then echo "Reboot needed for the display:  sudo reboot"; fi
+if [[ -f "$DATA_DIR/demo-mode" ]]; then
+  echo
+  echo "Demo mode is on: open http://$HOSTNAME_NOW.local:8000/sim to drive the 5 virtual lockers."
+  echo "When your real lockers are connected, switch it off on the admin page (Settings -> Demo mode)."
+fi
+echo
+echo "Staff cards: tap a new card on the kiosk, then add it on the admin page (Staff cards)."
+if [[ "${NEED_REBOOT:-0}" == 1 ]]; then
+  echo
+  if [[ $UNATTENDED == 0 ]] && ask_yn "Reboot now to start the kiosk?" Y; then
+    echo "Rebooting…"; sleep 2; reboot
+  else
+    echo "Reboot when you're ready:  sudo reboot"
+  fi
+fi

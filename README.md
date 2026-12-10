@@ -53,7 +53,8 @@ under Raspberry Pi OS (Ubuntu Server also works).
 - **Locker firmware is never updated automatically.** The update notice says which lockers need new firmware and warns about **breaking changes** that take lockers out of service until they're updated.
 
 **For testing and development**
-- **Simulator mode:** 5 virtual lockers you can open, close, and load from a browser, with no hardware needed
+- **Demo mode:** switch the whole system to 5 virtual lockers and back from the admin page; demo data is kept separate from real lockers
+- **Locker simulator** page to open and close doors and load items in demo mode
 
 ## How it fits together
 
@@ -104,29 +105,35 @@ The password is `ubuntu`, and you're asked to change it on first login. Then con
 
 ## 2. Install the locker software
 
-On the Pi (over SSH):
+On the Pi (over SSH), run this one command:
 ```
-curl -LO https://github.com/Zouljiin/Smart-Locker-Kiosk/releases/latest/download/smartlocker.zip
-sudo apt install -y unzip && unzip smartlocker.zip && cd smartlocker
-sudo ./scripts/install.sh
-sudo smartlocker set-password        # password for the web admin page
-sudo reboot
+curl -fsSL https://raw.githubusercontent.com/Zouljiin/Smart-Locker-Kiosk/main/scripts/get.sh | sudo bash
 ```
-The touchscreen shows the locker kiosk after boot. The admin page is at
-`http://lockers.local:8000/admin`. Set your business name under **Settings**.
+It downloads the latest release, verifies it, and asks a few questions:
+- **Business name**
+- **Network name:** the admin page will be at `http://lockers.local:8000/admin`
+- **Admin password**
+- **Lockers connected yet?** If not, it starts in demo mode
+- **Monthly email** (optional)
 
-## 3. Try it before the lockers are built
+Then it installs on its own (about 10 minutes) and offers to reboot. After the reboot, the touchscreen shows the kiosk.
 
-```
-sudo sed -i 's/LOCKER_SIM=0/LOCKER_SIM=1/' /etc/smartlocker.env
-sudo smartlocker restart
-```
-This gives you 5 virtual lockers: 3 laptop, 1 desktop, and 1 oversized. Open
-`http://lockers.local:8000/sim` on another computer to open and close doors and to put items
-in or take them out, while you use the touchscreen. Set it back to `0` when the real
-lockers are connected. The simulator's lockers stay in the database, so remove them on
-the admin page's Lockers tab (More… → Remove), or delete `/var/lib/smartlocker/locker.db`
-before switching.
+Running the same command again updates an existing install and keeps your settings.
+For unattended installs, add `-s -- --unattended` after `bash` to skip the questions.
+
+## 3. Try it before the lockers are built (demo mode)
+
+On the admin page, go to **Settings → Demo mode → Switch to demo mode**. The whole system, kiosk included,
+switches to 5 virtual lockers (3 laptop, 1 desktop, 1 oversized):
+- The kiosk shows a **DEMO MODE** tag.
+- Open `http://lockers.local:8000/sim` on another computer to open and close doors and put items in or take
+  them out, while you use the touchscreen like a customer.
+
+Demo mode keeps its own separate data. Your real lockers, logs and history aren't touched, and the demo starts
+with your admin password, settings and staff cards. **Switch back to real lockers** returns everything to how it
+was. The app restarts when you switch, so you'll sign in again.
+
+The installer also offers demo mode if your lockers aren't connected yet.
 
 ## 4. Staff RFID cards
 

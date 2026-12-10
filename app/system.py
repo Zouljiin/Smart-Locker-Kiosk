@@ -49,7 +49,7 @@ def run(action):
     message first. Returns immediately."""
     if action not in ACTIONS:
         raise ValueError("Unknown action")
-    if config.SIMULATE:
+    if config.DEV_SIM:
         log.info("simulator: would run %s", action)
         return False
     script = "sleep 1.5; " + "; ".join(" ".join(c) for c in _commands(action))

@@ -45,7 +45,7 @@ def kiosk_only(request: Request):
     nobody on the shop network can open lockers or guess PINs remotely."""
     if request.client and request.client.host in LOCAL:
         return
-    if config.SIMULATE:   # allow testing the kiosk from another computer
+    if config.DEV_SIM:   # development on a PC: allow testing the kiosk from a browser
         return
     raise HTTPException(403, "Kiosk actions are only allowed on the kiosk")
 
@@ -104,7 +104,7 @@ def kiosk_info():
             "sizes": config.SIZES,
             "available": svc.availability(),
             "pin_length": db.get_int("pin_length"),
-            "simulate": config.SIMULATE}
+            "simulate": config.SIMULATE, "demo": config.SIMULATE}
 
 
 @app.post("/api/kiosk/dropoff", dependencies=[Depends(kiosk_only)])
@@ -471,6 +471,34 @@ def staff_settings_save(body: dict, name: str = Depends(staff)):
         db.set_setting(k, v)
     db.log("settings", None, ",".join(body.keys()), name)
     return {"ok": True}
+
+
+# --------------------------------------------------------------- demo mode
+class DemoIn(BaseModel):
+    enabled: bool
+
+
+@app.get("/api/staff/demo")
+def staff_demo(_: str = Depends(staff)):
+    return {"enabled": config.SIMULATE, "forced": config.DEV_SIM}
+
+
+@app.post("/api/staff/demo")
+def staff_demo_set(body: DemoIn, name: str = Depends(staff)):
+    import os
+    import threading
+    if config.DEV_SIM:
+        raise HTTPException(400, "Demo mode is forced on by LOCKER_SIM=1 in the settings file")
+    if any(f.active for f in svc.flows.values()):
+        raise HTTPException(400, "A locker is in use right now. Try again in a minute.")
+    db.log("demo_mode", None, "on" if body.enabled else "off", name)
+    if body.enabled:
+        config.DEMO_FLAG.touch()
+    else:
+        config.DEMO_FLAG.unlink(missing_ok=True)
+    # Restart into the other mode (systemd brings the app straight back up).
+    threading.Timer(1.0, lambda: os._exit(0)).start()
+    return {"ok": True, "restarting": True}
 
 
 # --------------------------------------------------------------- simulator
