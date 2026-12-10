@@ -63,6 +63,7 @@
     padding:6px 12px; border-radius:8px; cursor:pointer; font-size:14px}
   .seg label:has(input:checked){border-color:var(--accent); box-shadow:0 0 0 1px var(--accent) inset}
   .seg input{margin:0}
+  .form .seg label{flex-direction:row; font-size:14px; color:var(--text); gap:6px}
   .colorrow input[type=color]{width:46px; height:34px; padding:0; border:1px solid var(--inp-b); border-radius:8px; background:var(--inp)}
   .colorrow input[type=text]{width:100px; font-family:monospace}
   .preview{width:480px; height:288px; border-radius:12px; overflow:hidden; border:6px solid #111; box-shadow:0 4px 18px rgba(0,0,0,.25)}
@@ -102,10 +103,10 @@
   <b>Smart Lockers</b>
   <nav>
     <button data-t="lockers" class="on">Lockers</button>
-    <button data-t="activity">Drop-offs &amp; pickups</button>
+    <button data-t="activity">Activity</button>
     <button data-t="modules">Modules</button>
     <button data-t="staff">Staff cards</button>
-    <button data-t="history">History</button>
+    <button data-t="branding">Branding</button>
     <button data-t="settings">Settings</button>
   </nav>
   <div class="who">Signed in as <span id="me"></span><a onclick="logout()">Sign out</a></div>
@@ -126,16 +127,22 @@
 
   <section class="tab" id="t-activity">
     <div class="form" style="margin-bottom:12px;justify-content:space-between">
-      <h2 style="margin:0">Drop-offs &amp; pickups</h2>
+      <h2 style="margin:0">Activity</h2>
       <div class="form">
-        <label>Show<select id="actDays" onchange="refresh()">
-          <option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option>
+        <div class="seg">
+          <label><input type="radio" name="actScope" value="lockers" checked onchange="refresh()"> Drop-offs &amp; pickups</label>
+          <label><input type="radio" name="actScope" value="all" onchange="refresh()"> All activity</label>
+        </div>
+        <label>Period<select id="actDays" onchange="refresh()">
+          <option value="1">Today</option><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option>
           <option value="90">Last 90 days</option><option value="365">Last year</option></select></label>
-        <button class="b" onclick="location.href='/api/staff/activity.csv?days='+$('actDays').value">Download spreadsheet (CSV)</button>
+        <button class="b" onclick="downloadActivity()">Download spreadsheet (CSV)</button>
       </div>
     </div>
     <div class="legend" id="actSummary"></div>
     <table><thead><tr><th>When</th><th>Locker</th><th>Event</th><th>Details</th><th>By</th></tr></thead><tbody id="actRows"></tbody></table>
+    <p class="muted" style="font-size:13px">Highlighted rows may need a look. "All activity" adds staff sign-ins, setting changes,
+      module connections, updates and every other event. The log keeps 90 days (Settings).</p>
   </section>
 
   <section class="tab" id="t-modules">
@@ -162,14 +169,8 @@
     <table><thead><tr><th>Name</th><th>Card</th><th></th></tr></thead><tbody id="staffRows"></tbody></table>
   </section>
 
-  <section class="tab" id="t-history">
-    <h2>History</h2>
-    <table><thead><tr><th>When</th><th>Locker</th><th>Event</th><th>Details</th><th>By</th></tr></thead><tbody id="evRows"></tbody></table>
-  </section>
-
-  <section class="tab" id="t-settings">
-    <h2>Settings</h2>
-    <h3 style="margin-top:0">Branding</h3>
+  <section class="tab" id="t-branding">
+    <h2>Branding</h2>
     <div class="box">
       <div class="brandgrid">
         <div>
@@ -244,7 +245,11 @@
         </div>
       </div>
     </div>
-    <h3>Demo mode</h3>
+  </section>
+
+  <section class="tab" id="t-settings">
+    <h2>Settings</h2>
+    <h3 style="margin-top:0">Demo mode</h3>
     <div class="box" id="demoBox">Loading…</div>
     <h3>Software updates</h3>
     <div class="box" id="updBox">Loading…</div>
@@ -555,10 +560,10 @@ async function refresh(){
     if (tab==="activity") await loadActivity();
     if (tab==="modules") await loadModules();
     if (tab==="staff") await loadStaff();
-    if (tab==="history") await loadHistory();
-    if (tab==="settings"){ loadUpdates(false); loadDemo(); loadBranding(); return loadSettings(); }   // no auto-refresh while editing
+    if (tab==="branding") return loadBranding();   // no auto-refresh while editing
+    if (tab==="settings"){ loadUpdates(false); loadDemo(); return loadSettings(); }   // no auto-refresh while editing
   } catch(e){}
-  timer=setTimeout(refresh, (tab==="history"||tab==="activity")?10000:3000);
+  timer=setTimeout(refresh, tab==="activity"?10000:3000);
 }
 function modal(html){ $("modalIn").innerHTML=html; $("modal").classList.add("on"); }
 function closeModal(){ $("modal").classList.remove("on"); }
@@ -670,17 +675,20 @@ async function removeLocker(id){
 }
 
 // ------------------------------------------------------------- activity
+const actScope=()=>document.querySelector("input[name=actScope]:checked").value;
 async function loadActivity(){
-  const d=await api("/api/staff/activity?limit=2000&days="+$("actDays").value);
+  const d=await api(`/api/staff/activity?limit=3000&days=${$("actDays").value}&scope=${actScope()}`);
   const n=k=>d.activity.filter(a=>a.kind===k).length;
+  const problems=d.activity.filter(a=>a.problem).length;
   $("actSummary").innerHTML=`<span><b>${n("dropoff_done")}</b> drop-offs</span><span><b>${n("pickup_done")}</b> pickups</span>
-    <span><b>${n("load_done")}</b> loaded by staff</span><span><b>${n("retrieve_done")}</b> retrieved by staff</span>`;
-  const ok=["dropoff_done","pickup_done","load_done","retrieve_done"];
-  $("actRows").innerHTML=d.activity.map(a=>`<tr${ok.includes(a.kind)?"":' style="background:var(--row-warn)"'}>
+    <span><b>${n("load_done")}</b> loaded by staff</span><span><b>${n("retrieve_done")}</b> retrieved by staff</span>
+    <span><b>${problems}</b> to review</span>${actScope()==="all"?`<span><b>${d.activity.length}</b> events in total</span>`:""}`;
+  $("actRows").innerHTML=d.activity.map(a=>`<tr${a.problem?' style="background:var(--row-warn)"':""}>
     <td style="white-space:nowrap">${ago(a.ts)}</td><td>${a.locker_id??""}</td><td>${esc(a.what)}</td>
     <td>${esc(a.detail)}</td><td>${esc(a.by)}</td></tr>`).join("")
     || `<tr><td colspan="5" class="muted">Nothing in this period.</td></tr>`;
 }
+function downloadActivity(){ location.href=`/api/staff/activity.csv?days=${$("actDays").value}&scope=${actScope()}`; }
 
 // ------------------------------------------------------------- modules
 async function loadModules(){
@@ -723,12 +731,7 @@ async function loadStaff(){
 async function addStaff(){ try{ await api("/api/staff/staff",{name:$("sname").value, card_id:$("scard").value}); $("sname").value=$("scard").value=""; refresh(); }catch(e){ alert(e.message); } }
 async function delStaff(id,name){ if(!confirm("Remove "+name+"'s card?")) return; try{ await api("/api/staff/staff/"+id,null,"DELETE"); refresh(); }catch(e){ alert(e.message); } }
 
-// ------------------------------------------------------- history/settings
-async function loadHistory(){
-  const d=await api("/api/staff/events?limit=300");
-  $("evRows").innerHTML=d.events.map(e=>`<tr><td style="white-space:nowrap">${ago(e.ts)}</td><td>${e.locker_id??""}</td>
-    <td>${esc(e.kind.replace(/_/g," "))}</td><td>${esc(e.detail)}</td><td>${esc(e.actor)}</td></tr>`).join("");
-}
+// -------------------------------------------------------------- settings
 async function loadSettings(){
   const s=await api("/api/staff/settings");
   $("setForm").innerHTML=SETTINGS.map(([k,l])=>`<div class="form" style="margin-bottom:10px"><label style="min-width:380px">${l}

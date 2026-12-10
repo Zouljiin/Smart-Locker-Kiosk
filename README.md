@@ -29,14 +29,13 @@ under Raspberry Pi OS (Ubuntu Server also works).
 **Web admin (any PC or phone on the shop network)**
 - **Live locker status:** available, dropped off, pickup (with the customer's PIN), needs attention (with the reason), offline, needs firmware
 - **Locker actions:** load, retrieve, open, new PIN, set status, zero the scale, enable or disable, resize
-- **Drop-offs & pickups log** for up to a year, with totals and a CSV download
+- **Activity log:** drop-offs and pickups, or all activity, for up to a year, with totals, highlighted problems and a CSV download
 - **Monthly email:** last month's log goes out on the 1st as a spreadsheet; the log is kept for 90 days
 - **Staff RFID cards:** add one by tapping it on the kiosk
 - **Locker modules:** auto-detect, one-click setup, blink an LED to identify, flash or update firmware
 - **Branding:** upload your logo (plus an optional light-theme version) and choose primary and secondary colors to theme the kiosk and web console, with a live preview; switch between Branded and Default at any time
 - **Light and dark themes**, or Automatic switching by time of day, for both the kiosk and the web console
 - **Settings:** business name, PIN length and lockout, weight threshold, timeouts, email, and whether the kiosk shows the staff-card hint
-- **History** of every action and who did it
 
 **Lockers and hardware**
 - **One ESP32 per locker** on a USB hub; adding a locker means plugging it in
@@ -194,8 +193,8 @@ Each one asks for confirmation. They only work from the touchscreen, not from th
 They're allowed by a narrow permission rule (`/etc/polkit-1/rules.d/50-smartlocker.rules`) that lets the app do
 those four things and nothing else.
 
-On the admin page, **Drop-offs & pickups** shows the full log for 7 days up to a year, with totals and a
-**Download spreadsheet (CSV)** button.
+On the admin page, the **Activity** tab shows drop-offs and pickups (or all activity) for today up to a year, with
+totals and a **Download spreadsheet (CSV)** button.
 
 ## Monthly emailed log and retention
 

@@ -36,14 +36,69 @@ ACTIVITY = {
 NORMAL = {"dropoff_done", "pickup_done", "load_done", "retrieve_done"}
 
 
-def activity(since, until=None, limit=100000):
+# Plain-English names for every other event in the history.
+OTHER_LABELS = {
+    "dropoff_start": "Drop-off started (locker opened)",
+    "pickup_start": "Pickup started (PIN accepted)",
+    "pickup_reopened": "Pickup: reopened, something left inside",
+    "load_start": "Staff started loading a device",
+    "retrieve_start": "Staff opened a locker to retrieve",
+    "open_start": "Staff opened a locker",
+    "flow_reopen": "Locker reopened",
+    "flow_cancel": "Loading cancelled",
+    "flow_finish": "Door closed with something inside (kept as is)",
+    "status_set": "Status changed by staff",
+    "pin_reset": "New PIN created",
+    "tare": "Scale zeroed",
+    "recovered": "Locker in use during a restart",
+    "staff_rfid": "Staff signed in at the kiosk",
+    "rfid_unknown": "Unknown card tapped at the kiosk",
+    "login": "Signed in to the web console",
+    "login_failed": "Failed web console sign-in",
+    "staff_added": "Staff card added",
+    "staff_removed": "Staff card removed",
+    "settings": "Settings changed",
+    "locker_updated": "Locker settings changed",
+    "module_online": "Locker module connected",
+    "module_offline": "Locker module disconnected",
+    "module_adopted": "Locker module added",
+    "module_removed": "Locker removed",
+    "flash_start": "Firmware install started",
+    "flash_done": "Firmware installed",
+    "flash_failed": "Firmware install failed",
+    "update_install": "Software update started",
+    "maintenance": "Maintenance action",
+    "demo_mode": "Demo mode switched",
+    "logo_uploaded": "Logo uploaded",
+    "logo_removed": "Logo removed",
+    "report_emailed": "Monthly log emailed",
+    "report_failed": "Monthly email failed",
+    "email_test": "Test email sent",
+}
+# Shown highlighted: things a person may need to look at.
+PROBLEMS = {"dropoff_empty", "release_not_empty", "pickup_not_empty", "pin_lockout", "door_left_open",
+            "open_failed", "recovered", "login_failed", "flash_failed", "report_failed", "rfid_unknown",
+            "pickup_reopened", "module_offline"}
+
+
+def label(kind):
+    return ACTIVITY.get(kind) or OTHER_LABELS.get(kind) or kind.replace("_", " ").capitalize()
+
+
+def activity(since, until=None, limit=100000, scope="lockers"):
+    """scope "lockers" = drop-offs, pickups and locker problems; "all" = every event."""
     until = until or time.time() + 1
-    marks = ",".join("?" * len(ACTIVITY))
     with db.tx() as c:
-        rows = c.execute(f"SELECT * FROM events WHERE kind IN ({marks}) AND ts>=? AND ts<? "
-                         "ORDER BY id DESC LIMIT ?", (*ACTIVITY, since, until, limit)).fetchall()
+        if scope == "all":
+            rows = c.execute("SELECT * FROM events WHERE ts>=? AND ts<? ORDER BY id DESC LIMIT ?",
+                             (since, until, limit)).fetchall()
+        else:
+            marks = ",".join("?" * len(ACTIVITY))
+            rows = c.execute(f"SELECT * FROM events WHERE kind IN ({marks}) AND ts>=? AND ts<? "
+                             "ORDER BY id DESC LIMIT ?", (*ACTIVITY, since, until, limit)).fetchall()
     return [{"ts": r["ts"], "locker_id": r["locker_id"], "kind": r["kind"],
-             "what": ACTIVITY[r["kind"]], "detail": r["detail"] or "", "by": r["actor"]}
+             "what": label(r["kind"]), "detail": r["detail"] or "", "by": r["actor"],
+             "problem": r["kind"] in PROBLEMS}
             for r in rows]
 
 

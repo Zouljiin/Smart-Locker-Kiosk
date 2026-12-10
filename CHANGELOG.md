@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.3
+
+- Web console: "Drop-offs & pickups" and "History" are combined into one **Activity** tab, with a switch between Drop-offs & pickups and All activity, a period selector (today to a year), totals, highlighted problems, and a CSV download that follows the current view. Every event now has a readable name.
+- Branding has its own tab
+
 ## 0.2.2
 
 - Fix: mouse pointer still visible on some setups. The kiosk now never shows a pointer, and the screen software's default cursor theme is replaced with an invisible one

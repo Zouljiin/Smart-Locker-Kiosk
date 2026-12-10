@@ -398,17 +398,20 @@ def staff_events(limit: int = 200, locker: int | None = None, _: str = Depends(s
 
 # ---- drop-off / pickup activity log
 @app.get("/api/staff/activity")
-def staff_activity(days: int = 30, limit: int = 500, _: str = Depends(staff)):
+def staff_activity(days: int = 30, limit: int = 2000, scope: str = "lockers", _: str = Depends(staff)):
     since = time.time() - min(days, 3650) * 86400
-    return {"activity": reports.activity(since, limit=min(limit, 5000))}
+    return {"activity": reports.activity(since, limit=min(limit, 5000),
+                                         scope="all" if scope == "all" else "lockers")}
 
 
 @app.get("/api/staff/activity.csv")
-def staff_activity_csv(days: int = 90, _: str = Depends(staff)):
+def staff_activity_csv(days: int = 90, scope: str = "lockers", _: str = Depends(staff)):
     since = time.time() - min(days, 3650) * 86400
-    rows = list(reversed(reports.activity(since)))
+    scope = "all" if scope == "all" else "lockers"
+    rows = list(reversed(reports.activity(since, scope=scope)))
+    fname = f"locker-{'activity' if scope == 'all' else 'log'}-{time.strftime('%Y-%m-%d')}.csv"
     return PlainTextResponse(reports.to_csv(rows), media_type="text/csv", headers={
-        "Content-Disposition": f'attachment; filename="locker-log-{time.strftime("%Y-%m-%d")}.csv"'})
+        "Content-Disposition": f'attachment; filename="{fname}"'})
 
 
 @app.post("/api/staff/email/test")
