@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Lockers</title>
+<style>
+  :root{
+    --bg:#0e1217; --panel:#181e26; --panel2:#212935; --line:#2c3644;
+    --text:#f3f5f8; --muted:#9aa6b6; --accent:#e53935; --accent2:#ff5a52;
+    --ok:#2e9e5b; --warn:#f2a900; --info:#3d7bd9;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none}
+  html,body{margin:0; height:100%; background:var(--bg); color:var(--text);
+    font-family:"Ubuntu","Segoe UI",Roboto,Helvetica,Arial,sans-serif; overflow:hidden; cursor:none}
+  body.mouse{cursor:default}
+  .screen{position:absolute; inset:0; display:none; flex-direction:column; padding:18px 24px}
+  .screen.active{display:flex}
+  .top{display:flex; align-items:center; justify-content:space-between; min-height:44px}
+  .brand{font-size:15px; color:var(--muted); letter-spacing:.3px}
+  .clock{font-size:15px; color:var(--muted)}
+  h1{font-size:34px; margin:4px 0 6px; font-weight:700}
+  h2{font-size:26px; margin:2px 0 6px; font-weight:700}
+  .sub{color:var(--muted); font-size:17px; margin:0 0 10px}
+  button{font:inherit; color:inherit; border:0; border-radius:16px; background:var(--panel2);
+    cursor:inherit; transition:transform .06s, filter .1s}
+  button:active{transform:scale(.97); filter:brightness(1.15)}
+  button:disabled{opacity:.4}
+  .primary{background:var(--accent); color:#fff}
+  .back{background:transparent; color:var(--muted); font-size:18px; padding:8px 14px 8px 4px}
+  .grow{flex:1}
+
+  /* home */
+  #home .hello{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center}
+  #home h1{font-size:64px; margin:0 0 6px}
+  #home .sub{font-size:19px; margin-bottom:26px}
+  .bigbtns{display:flex; gap:22px; width:100%; max-width:720px}
+  .bigbtns button{flex:1; height:170px; font-size:34px; font-weight:700; display:flex;
+    flex-direction:column; align-items:center; justify-content:center; gap:8px}
+  .bigbtns button small{font-size:16px; font-weight:400; opacity:.85}
+  .staffhint{text-align:center; color:#5d6876; font-size:13px; margin-top:8px}
+
+  /* pin */
+  .pinwrap{display:flex; gap:26px; flex:1; align-items:stretch}
+  .pinleft{flex:1; display:flex; flex-direction:column; justify-content:center}
+  .note{background:var(--panel); border-left:5px solid var(--info); border-radius:10px;
+    padding:12px 14px; font-size:17px; line-height:1.35; color:#d9e2ee}
+  .dots{display:flex; gap:10px; margin:18px 0 10px}
+  .dot{width:44px; height:54px; border-radius:10px; background:var(--panel); border:2px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:30px; font-weight:700}
+  .dot.filled{border-color:var(--accent2)}
+  .err{color:#ff8a80; font-size:17px; min-height:24px}
+  .keypad{display:grid; grid-template-columns:repeat(3, 92px); grid-auto-rows:78px; gap:10px; align-self:center}
+  .keypad button{font-size:30px; font-weight:600}
+  .keypad .enter{background:var(--ok); color:#fff; font-size:21px}
+
+  /* device type / switch */
+  .types{display:flex; flex-direction:column; gap:12px; flex:1; justify-content:center}
+  .types button{display:flex; align-items:center; justify-content:space-between; text-align:left;
+    padding:0 22px; height:92px; font-size:27px; font-weight:700; border:2px solid var(--line)}
+  .types button .tag{font-size:16px; font-weight:400; color:var(--muted); display:block; margin-bottom:2px}
+  .types button .free{font-size:15px; font-weight:600; color:var(--muted); white-space:nowrap}
+  .types button.full .free{color:#ff8a80}
+
+  /* notice */
+  #notice .list{flex:1; display:flex; flex-direction:column; gap:9px; overflow:auto}
+  .item{display:flex; gap:12px; background:var(--panel); border-radius:12px; padding:12px 16px;
+    font-size:20px; line-height:1.35}
+  .item .ic{font-size:24px; line-height:1}
+  .item b{color:#fff}
+  .item.key{border:2px solid var(--accent)}
+  .caps{color:var(--accent2); font-weight:800; letter-spacing:.3px}
+  #notice.compact h2{font-size:22px; margin-bottom:4px}
+  #notice.compact .item{font-size:18px; line-height:1.28; padding:7px 12px}
+  #notice.compact .list{gap:6px}
+  .split{display:flex; gap:10px; align-items:center}
+  .cords{display:flex; flex-direction:column; gap:6px; flex:none; width:236px}
+  .cord{background:var(--bg); border-radius:10px; padding:3px 8px; display:flex; align-items:center; gap:6px;
+    font-size:14px; line-height:1.2; border:2px solid var(--line)}
+  .cord.no{border-color:#7a2a2a} .cord.yes{border-color:#2a6a44}
+  .cord svg{flex:none; width:78px; height:53px}
+  .confirm{margin-top:12px; height:64px; font-size:22px; font-weight:700; width:100%}
+
+  /* done screens */
+  .center{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center}
+  .badge{font-size:22px; color:var(--muted); margin-top:4px}
+  .lockno{font-size:120px; font-weight:800; line-height:1; color:#fff; margin:6px 0 4px}
+  .check{width:74px; height:74px; border-radius:50%; background:var(--ok); display:flex;
+    align-items:center; justify-content:center; font-size:44px; margin-bottom:8px}
+  .row{display:flex; gap:14px; margin-top:16px}
+  .row button{height:62px; padding:0 26px; font-size:20px; font-weight:700}
+  .small{font-size:15px; color:var(--muted); margin-top:10px}
+
+  /* staff */
+  .grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(140px,1fr)); gap:10px; overflow:auto; flex:1; align-content:start}
+  .tile{height:104px; border-radius:14px; padding:10px 12px; text-align:left; display:flex; flex-direction:column;
+    justify-content:space-between; border:2px solid transparent}
+  .tile .n{font-size:30px; font-weight:800}
+  .tile .s{font-size:14px; opacity:.9}
+  .st-available{background:#1f3a2a; border-color:#2e9e5b}
+  .st-dropped_off{background:#3a3214; border-color:#f2a900}
+  .st-ready{background:#16304f; border-color:#3d7bd9}
+  .st-busy{background:#2a2a3a; border-color:#7a7aa8}
+  .st-attention{background:#4a1c1c; border-color:#e53935}
+  .st-offline{background:#262a30; border-color:#444; opacity:.7}
+  .sheet{position:absolute; inset:0; background:rgba(0,0,0,.6); display:none; align-items:center; justify-content:center; z-index:5}
+  .sheet.show{display:flex}
+  .card{background:var(--panel); border-radius:18px; padding:18px 20px; width:560px; max-height:440px; overflow:auto}
+  .card .acts{display:flex; flex-direction:column; gap:10px; margin-top:12px}
+  .card .acts button{height:56px; font-size:19px; font-weight:600}
+  .kv{font-size:16px; color:#cfd8e3; line-height:1.5}
+  .kv span{color:var(--muted)}
+  .pinbig{font-size:64px; font-weight:800; letter-spacing:8px; text-align:center; margin:8px 0; color:#fff}
+  .field{display:flex; flex-direction:column; gap:4px; margin-bottom:8px}
+  .field label{font-size:14px; color:var(--muted)}
+  .field .inp{background:var(--bg); border:2px solid var(--line); border-radius:10px; height:44px;
+    padding:0 12px; font-size:20px; display:flex; align-items:center}
+  .field .inp.focus{border-color:var(--accent2)}
+  .kbd{display:flex; flex-direction:column; gap:6px; margin-top:6px}
+  .kbd div{display:flex; gap:6px; justify-content:center}
+  .kbd button{width:52px; height:44px; font-size:19px; border-radius:8px}
+  .kbd button.w{width:96px; font-size:15px}
+  .hdrbtn{height:40px; padding:0 16px; font-size:16px; font-weight:600; margin-right:8px}
+  .log{width:100%; border-collapse:collapse; font-size:14px}
+  .log td{padding:7px 6px; border-bottom:1px solid var(--line); vertical-align:top}
+  .log td.t{color:var(--muted); white-space:nowrap}
+  .log td.l{font-weight:700; text-align:center}
+  .log tr.warn td.w{color:#ffb74d}
+  .danger{background:#7a1f1f; color:#fff}
+  .toast{position:absolute; left:50%; bottom:18px; transform:translateX(-50%); background:#000c; padding:10px 18px;
+    border-radius:12px; font-size:17px; display:none; z-index:9}
+</style>
+</head>
+<body>
+
+<!-- HOME ------------------------------------------------------------->
+<section class="screen active" id="home">
+  <div class="top"><div class="brand" id="brand"></div><div class="clock" id="clock"></div></div>
+  <div class="hello">
+    <h1>Hello</h1>
+    <p class="sub">What would you like to do today?</p>
+    <div class="bigbtns">
+      <button class="primary" onclick="go('pin')">Pickup<small>I have a PIN</small></button>
+      <button onclick="startDropoff()">Drop-off<small>Leave a device for repair</small></button>
+    </div>
+  </div>
+  <div class="staffhint">Staff: tap your card on the reader</div>
+</section>
+
+<!-- PIN -------------------------------------------------------------->
+<section class="screen" id="pin">
+  <div class="top"><button class="back" onclick="go('home')">‹ Back</button><div class="clock"></div></div>
+  <div class="pinwrap">
+    <div class="pinleft">
+      <h2>Enter your PIN</h2>
+      <div class="note">Use the PIN we sent you by <b>text or email</b> when your device was ready for pickup.</div>
+      <div class="dots" id="dots"></div>
+      <div class="err" id="pinErr"></div>
+    </div>
+    <div class="keypad" id="keypad"></div>
+  </div>
+</section>
+
+<!-- PICKUP DONE ------------------------------------------------------>
+<section class="screen" id="pickupDone">
+  <div class="center">
+    <div class="check">✓</div>
+    <h1>Thank you!</h1>
+    <div class="badge">Your locker is now open</div>
+    <div class="lockno" id="pickupNo"></div>
+    <div class="sub" id="pickupMsg">Please take your device and close the door.</div>
+    <div class="row"><button class="primary" onclick="go('home')">Done</button></div>
+  </div>
+</section>
+
+<!-- DEVICE TYPE ------------------------------------------------------>
+<section class="screen" id="types">
+  <div class="top"><button class="back" id="typesBack" onclick="go('home')">‹ Back</button><div class="clock"></div></div>
+  <h2 id="typesTitle">What type of device do you have?</h2>
+  <p class="sub" id="typesSub">We'll open a locker that fits it.</p>
+  <div class="types" id="typeList"></div>
+</section>
+
+<!-- NOTICE ----------------------------------------------------------->
+<section class="screen" id="notice">
+  <h2 style="margin-top:0">Please read before we open your locker</h2>
+  <div class="list">
+    <div class="item key"><div class="ic">📝</div><div>Fill out a <b>drop-off form</b> and leave it
+      <span class="caps">IN THE LOCKER</span> with your device. <b>If you don't fill out the form, we will
+      have no way of knowing whose device it is.</b></div></div>
+    <div class="item"><div class="ic">🔌</div><div id="leaveWhat"></div></div>
+    <div class="item"><div class="ic">🚫</div><div class="split"><div><b>Do not leave dongles, mice, keyboards, cases or other
+      accessories.</b> Small items can become misplaced. <span style="color:#b9c3cf">A dongle is a small plug-in
+      adapter, like a USB receiver for a wireless mouse.</span></div>
+      <div class="cords"><div class="cord no"><svg width="96" height="65" viewBox="0 0 92 62" aria-hidden="true"><rect x="20" y="24" width="22" height="14" rx="1.5" fill="#c3cad3" stroke="#8a95a4" stroke-width="1"/>
+  <rect x="25" y="27" width="4" height="3" fill="#5b6573"/><rect x="33" y="27" width="4" height="3" fill="#5b6573"/>
+  <rect x="42" y="22" width="22" height="18" rx="4" fill="#262c35" stroke="#5b6573" stroke-width="1.5"/>
+  <circle cx="58" cy="31" r="1.6" fill="#3d7bd9"/>
+  <circle cx="46" cy="31" r="27" fill="none" stroke="#e53935" stroke-width="4"/>
+  <line x1="27" y1="12" x2="65" y2="50" stroke="#e53935" stroke-width="4" stroke-linecap="round" opacity=".9"/></svg><div><b>Dongle</b><br>Keep it</div></div></div></div></div>
+  </div>
+  <div style="display:flex;gap:10px;margin-top:10px">
+    <button class="confirm" style="width:auto;padding:0 22px;margin:0" onclick="go('types')">‹ Back</button>
+    <button class="primary confirm" style="flex:1;margin:0" onclick="confirmDropoff()">I have read this message — open my locker</button>
+  </div>
+</section>
+
+<!-- DROP-OFF DONE ---------------------------------------------------->
+<section class="screen" id="dropDone">
+  <div class="center">
+    <div class="check">✓</div>
+    <h1>Thank you!</h1>
+    <div class="badge">Your locker is open</div>
+    <div class="lockno" id="dropNo"></div>
+    <div class="sub" id="dropMsg">Place your device <b>and your completed form</b> inside, then close the door.</div>
+    <div class="row">
+      <button onclick="openSwitch()">Doesn't fit? Switch locker</button>
+      <button class="primary" onclick="go('home')">Done</button>
+    </div>
+    <div class="small" id="dropExtra"></div>
+  </div>
+</section>
+
+<!-- MESSAGE (errors, full, etc.) ------------------------------------->
+<section class="screen" id="message">
+  <div class="center">
+    <h1 id="msgTitle"></h1>
+    <p class="sub" id="msgText" style="max-width:640px"></p>
+    <div class="row" id="msgBtns"></div>
+  </div>
+</section>
+
+<!-- STAFF ------------------------------------------------------------>
+<section class="screen" id="staff">
+  <div class="top">
+    <div style="font-size:20px;font-weight:700;flex:1">Staff · <span id="staffName"></span></div>
+    <button class="hdrbtn" onclick="showLog()">Log</button>
+    <button class="hdrbtn" onclick="maintMenu()">Maintenance</button>
+    <button class="back" style="color:#fff" onclick="staffLogout()">Sign out ›</button>
+  </div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<div class="sheet" id="sheet"><div class="card" id="sheetCard"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const NO_CORD = `<svg width="96" height="65" viewBox="0 0 92 62" aria-hidden="true"><path d="M46 47 C 46 56, 34 58, 22 59" fill="none" stroke="#9aa6b6" stroke-width="4.5" stroke-linecap="round"/>
+  <rect x="42" y="42" width="8" height="7" rx="2" fill="#262c35"/>
+  <rect x="28" y="12" width="36" height="32" rx="5" fill="#262c35" stroke="#5b6573" stroke-width="1.5"/>
+  <path d="M32 17 H60 V34 L55 39 H37 L32 34 Z" fill="#566170" stroke="#7d8897" stroke-width="1"/>
+  <rect x="44.5" y="20" width="3" height="8" rx=".6" fill="#07090c"/>
+  <rect x="37" y="27" width="3" height="8" rx=".6" fill="#07090c"/>
+  <rect x="52" y="27" width="3" height="8" rx=".6" fill="#07090c"/>
+  <circle cx="46" cy="30" r="27" fill="none" stroke="#e53935" stroke-width="4"/>
+  <line x1="27" y1="11" x2="65" y2="49" stroke="#e53935" stroke-width="4" stroke-linecap="round" opacity=".9"/></svg>`;
+const YES_BRICK = `<svg width="96" height="65" viewBox="0 0 92 62" aria-hidden="true">
+  <path d="M4 44 C 12 44, 14 34, 22 34" fill="none" stroke="#9aa6b6" stroke-width="4" stroke-linecap="round"/>
+  <rect x="22" y="22" width="40" height="24" rx="6" fill="#2b323c" stroke="#6b7686" stroke-width="2"/>
+  <circle cx="54" cy="29" r="2" fill="#2e9e5b"/>
+  <path d="M62 34 C 70 34, 70 18, 80 16" fill="none" stroke="#9aa6b6" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="76" cy="46" r="13" fill="#2e9e5b"/>
+  <path d="M69 46 l5 5 l9 -10" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const TYPES = {
+  laptop:    {tag:"", label:"Laptop / Tablet / Phone", noun:"laptops, tablets and phones",
+              leave:`<div class="split"><div><b>Laptops, tablets and phones:</b> please <b>leave your power cord / charger</b>
+                with your device so we can test it. Leave <b>ONLY the charger</b>, nothing else.</div>
+                <div class="cords"><div class="cord yes">${YES_BRICK}<div><b>Charger</b><br>Please leave it</div></div></div></div>`},
+  desktop:   {tag:"(Normal size)", label:"Desktop / All-in-One", noun:"desktops and All-in-Ones",
+              leave:`<div class="split"><div><b>Desktops:</b> leave <b>nothing but the computer</b> (no keyboard,
+                mouse, monitor or cables).<br><b>All-in-Ones:</b> if yours uses a <b>power brick</b> like a laptop
+                charger, leave the brick. Keep standard power cords.</div>
+                <div class="cords">
+                  <div class="cord no">${NO_CORD}<div><b>Standard cord</b><br>Keep it</div></div>
+                  <div class="cord yes">${YES_BRICK}<div><b>Power brick</b><br>Leave it</div></div>
+                </div></div>`},
+  oversized: {tag:"(Oversized)", label:"Gaming PC / Printer / Etc.", noun:"large devices",
+              leave:"<b>Gaming PCs, printers and large devices:</b> leave <b>nothing but the device itself</b> (no cables or accessories)."},
+};
+const LABEL = {available:"Available", dropped_off:"Dropped off", ready:"Ready for pickup",
+               busy:"In use", attention:"Needs attention", offline:"Offline"};
+const SIZE_SHORT = {laptop:"Laptop", desktop:"Desktop", oversized:"Oversized"};
+
+let info = {available:{}, sizes:["laptop","desktop","oversized"], pin_length:6};
+let state = {screen:"home", size:null, flow:null, pin:"", switching:false, token:null, staffName:""};
+let idleTimer = null, homeTimer = null;
+
+// ---------------------------------------------------------------- utils
+const $ = id => document.getElementById(id);
+async function api(path, body, method){
+  const opt = {method: method || (body ? "POST" : "GET"), headers:{}};
+  if (body){ opt.headers["Content-Type"]="application/json"; opt.body=JSON.stringify(body); }
+  if (state.token) opt.headers["X-Staff-Token"]=state.token;
+  const r = await fetch(path, opt);
+  let data = {}; try { data = await r.json(); } catch(e){}
+  if (!r.ok){ const e = new Error(data.error || data.detail || "Something went wrong"); e.code=data.code; e.status=r.status; throw e; }
+  return data;
+}
+function toast(t){ const el=$("toast"); el.textContent=t; el.style.display="block"; clearTimeout(el._t); el._t=setTimeout(()=>el.style.display="none",3000); }
+function tick(){ const d=new Date(); const s=d.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
+  document.querySelectorAll(".clock").forEach(e=>e.textContent=s); }
+setInterval(tick, 5000); tick();
+
+function go(name, opts={}){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active", s.id===name));
+  state.screen = name;
+  closeSheet();
+  clearTimeout(homeTimer);
+  if (name==="home"){ state.flow=null; state.size=null; state.device=null; state.switching=false; refreshInfo(); }
+  if (name==="pin"){ state.pin=""; renderPin(); $("pinErr").textContent=""; }
+  if (opts.homeAfter) homeTimer = setTimeout(()=>go("home"), opts.homeAfter*1000);
+  bumpIdle();
+}
+function bumpIdle(){
+  clearTimeout(idleTimer);
+  if (state.screen==="home") return;
+  const secs = state.screen==="staff" ? 0 : 75;   // staff mode times out server-side
+  if (secs) idleTimer = setTimeout(()=>go("home"), secs*1000);
+}
+document.addEventListener("pointerdown", bumpIdle, true);
+document.addEventListener("mousemove", e=>{ if (e.movementX||e.movementY) document.body.classList.add("mouse"); });
+
+async function refreshInfo(){
+  try { info = await api("/api/kiosk/info"); $("brand").textContent = info.business_name || ""; } catch(e){}
+}
+setInterval(()=>{ if (state.screen==="home") refreshInfo(); }, 5000);
+refreshInfo();
+
+function message(title, text, buttons){
+  $("msgTitle").textContent = title; $("msgText").innerHTML = text;
+  const b = $("msgBtns"); b.innerHTML="";
+  (buttons || [["OK", ()=>go("home"), true]]).forEach(([t, fn, primary])=>{
+    const el=document.createElement("button"); el.textContent=t; if (primary) el.className="primary";
+    el.onclick=fn; b.appendChild(el);
+  });
+  go("message", {homeAfter:30});
+}
+
+// ---------------------------------------------------------------- pickup
+function renderPin(){
+  const n = info.pin_length || 6, d=$("dots"); d.innerHTML="";
+  for (let i=0;i<n;i++){ const el=document.createElement("div");
+    el.className="dot"+(i<state.pin.length?" filled":""); el.textContent=i<state.pin.length?"•":""; d.appendChild(el); }
+}
+(function buildKeypad(){
+  const k=$("keypad");
+  ["1","2","3","4","5","6","7","8","9","⌫","0","Enter"].forEach(c=>{
+    const b=document.createElement("button"); b.textContent=c;
+    if (c==="Enter") b.className="enter";
+    b.onclick=()=>{
+      $("pinErr").textContent="";
+      if (c==="⌫") state.pin=state.pin.slice(0,-1);
+      else if (c==="Enter") return submitPin();
+      else if (state.pin.length < (info.pin_length||6)) state.pin+=c;
+      renderPin();
+    };
+    k.appendChild(b);
+  });
+})();
+async function submitPin(){
+  if (state.pin.length < (info.pin_length||6)){ $("pinErr").textContent="Please enter all "+(info.pin_length||6)+" digits."; return; }
+  try {
+    const f = await api("/api/kiosk/pickup", {pin: state.pin});
+    state.flow = f;
+    $("pickupNo").textContent = f.locker_id;
+    $("pickupMsg").textContent = "Please take your device and close the door.";
+    go("pickupDone", {homeAfter:20});
+    watchOpen(f, "pickupMsg");
+  } catch(e){
+    state.pin=""; renderPin(); $("pinErr").textContent = e.message;
+  }
+}
+
+// After unlocking, confirm the door actually popped; tell the customer if not.
+async function watchOpen(f, msgId){
+  for (let i=0;i<40;i++){
+    await new Promise(r=>setTimeout(r,500));
+    if (!state.flow || state.flow.id!==f.id) return;
+    try {
+      const s = await api("/api/kiosk/flow/"+f.id);
+      if (s.stage==="failed"){
+        message("Sorry!", "Locker "+f.locker_id+" didn't open. Please contact our staff and we'll help you right away.");
+        return;
+      }
+      if (s.stage!=="opening") return;
+    } catch(e){ return; }
+  }
+}
+
+// --------------------------------------------------------------- drop-off
+function startDropoff(){
+  state.switching=false;
+  $("typesTitle").textContent="What type of device do you have?";
+  $("typesSub").textContent="We'll open a locker that fits it.";
+  $("typesBack").onclick=()=>go("home");
+  refreshInfo().then(renderTypes);
+  renderTypes();
+  go("types");
+}
+function renderTypes(){
+  const list=$("typeList"); list.innerHTML="";
+  info.sizes.forEach(sz=>{
+    const t=TYPES[sz]; if (!t) return;
+    const n=(info.available||{})[sz]||0;
+    const b=document.createElement("button");
+    if (!n) b.classList.add("full");
+    const same = state.switching && sz===state.size;
+    b.innerHTML = `<div>${t.tag?`<span class="tag">${t.tag}</span>`:""}${t.label}</div>
+      <div class="free">${n ? (same ? "Another locker this size" : n+" free")
+        : (biggerFree(sz) ? "Full · larger locker available" : "Full")}</div>`;
+    b.onclick=()=>pickSize(sz);
+    list.appendChild(b);
+  });
+}
+function biggerFree(sz){
+  return info.sizes.slice(info.sizes.indexOf(sz)+1).find(s=>(info.available||{})[s]>0);
+}
+// sz = locker size to open; device = what the customer said they have
+function pickSize(sz, device){
+  device = device || (state.switching ? state.device : sz);
+  const n=(info.available||{})[sz]||0;
+  if (!n){
+    const bigger = biggerFree(sz);
+    if (bigger){
+      message("Those lockers are full",
+        `All ${SIZE_SHORT[sz].toLowerCase()} lockers are in use right now. Your device will fit in a larger
+         locker. Would you like to use ${bigger==="oversized"?"an":"a"} ${SIZE_SHORT[bigger]} locker instead?`,
+        [["Back", ()=>go("types")],
+         [`Use ${bigger==="oversized"?"an":"a"} ${SIZE_SHORT[bigger]} locker`, ()=>pickSize(bigger, device), true]]);
+    } else {
+      message("Sorry, no lockers are free", "All lockers that fit this device are in use. Please contact our staff and we'll help you.");
+    }
+    return;
+  }
+  if (state.switching) return doSwitch(sz);
+  state.size=sz; state.device=device;
+  $("leaveWhat").innerHTML = TYPES[device].leave;
+  $("notice").classList.add("compact");
+  go("notice");
+}
+async function confirmDropoff(){
+  try {
+    const f = await api("/api/kiosk/dropoff", {size: state.size});
+    state.flow=f;
+    showDropDone(f, "");
+    watchOpen(f, "dropMsg");
+  } catch(e){
+    await refreshInfo();
+    message("Sorry!", e.message+". Please contact our staff.");
+  }
+}
+function showDropDone(f, extra){
+  $("dropNo").textContent=f.locker_id;
+  $("dropExtra").textContent=extra||"";
+  go("dropDone", {homeAfter:60});
+}
+function openSwitch(){
+  state.switching=true;
+  $("typesTitle").textContent="Choose a different locker";
+  $("typesSub").textContent="Pick the size that fits your device. We'll open a new locker.";
+  $("typesBack").onclick=()=>go("dropDone",{homeAfter:60});
+  refreshInfo().then(renderTypes); renderTypes();
+  go("types");
+}
+async function doSwitch(sz){
+  const old = state.flow;
+  try {
+    const f = await api(`/api/kiosk/flow/${old.id}/switch`, {size: sz});
+    state.flow=f; state.size=sz; state.switching=false;
+    showDropDone(f, `Please close the door of locker ${old.locker_id} — it is no longer yours.`);
+    watchOpen(f, "dropMsg");
+  } catch(e){
+    await refreshInfo(); renderTypes(); toast(e.message);
+  }
+}
+
+// ------------------------------------------------------- staff (RFID)
+// USB RFID readers act like keyboards: they "type" the card number and Enter.
+let rfidBuf="", rfidLast=0;
+document.addEventListener("keydown", e=>{
+  if (state.screen==="staff" && document.querySelector(".inp.focus") ) return;
+  const now=Date.now();
+  if (now - rfidLast > 300) rfidBuf="";
+  rfidLast=now;
+  if (e.key==="Enter"){ const card=rfidBuf; rfidBuf=""; if (card.length>=4) rfidLogin(card); }
+  else if (/^[0-9A-Za-z]$/.test(e.key)) rfidBuf+=e.key;
+});
+async function rfidLogin(card){
+  try {
+    const r = await api("/api/kiosk/rfid", {card});
+    state.token=r.token; state.staffName=r.name; $("staffName").textContent=r.name;
+    go("staff"); loadGrid();
+  } catch(e){ toast(e.status===403 ? "Card not recognized" : e.message); }
+}
+function staffLogout(){ if (state.token) api("/api/auth/logout", {}).catch(()=>{}); state.token=null; go("home"); }
+async function staffCall(path, body, method){
+  try { return await api(path, body, method); }
+  catch(e){ if (e.status===401){ toast("Staff session ended"); state.token=null; go("home"); } throw e; }
+}
+let gridTimer=null;
+async function loadGrid(){
+  clearTimeout(gridTimer);
+  if (state.screen!=="staff") return;
+  try {
+    const d = await staffCall("/api/staff/lockers");
+    const g=$("grid"); g.innerHTML="";
+    d.lockers.forEach(l=>{
+      const st = l.online ? l.status : "offline";
+      const b=document.createElement("button"); b.className="tile st-"+st;
+      b.innerHTML=`<div class="n">${l.id}</div><div class="s">${SIZE_SHORT[l.size]||l.size}<br>${LABEL[st]||st}${l.customer_name?" · "+esc(l.customer_name):""}</div>`;
+      b.onclick=()=>lockerSheet(l);
+      g.appendChild(b);
+    });
+  } catch(e){}
+  gridTimer=setTimeout(loadGrid, 3000);
+}
+function esc(s){ return String(s??"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function closeSheet(){ $("sheet").classList.remove("show"); kbdTarget=null; }
+function sheet(html, wide){ const c=$("sheetCard"); c.innerHTML=html; c.style.width=wide?"770px":""; c.style.maxHeight=wide?"460px":""; $("sheet").classList.add("show"); }
+$("sheet").addEventListener("pointerdown", e=>{ if (e.target.id==="sheet") closeSheet(); });
+
+function lockerSheet(l){
+  const st = l.online ? l.status : "offline";
+  let info = `<div class="kv"><span>Size:</span> ${SIZE_SHORT[l.size]} &nbsp; <span>Status:</span> ${LABEL[st]}<br>`;
+  if (l.ref) info += `<span>Drop-off ref:</span> ${esc(l.ref)}<br>`;
+  if (l.customer_name) info += `<span>Customer:</span> ${esc(l.customer_name)} ${esc(l.customer_phone||"")}<br>`;
+  if (l.ticket) info += `<span>Ticket:</span> ${esc(l.ticket)}<br>`;
+  info += `<span>Door:</span> ${l.door} &nbsp; <span>Weight:</span> ${l.weight_g==null?"—":Math.round(l.weight_g)+" g"}</div>`;
+  const acts=[];
+  if (st==="available") acts.push(["Load a repaired device", `loadForm(${l.id})`, true]);
+  if (st==="dropped_off") acts.push(["Open & retrieve device", `runFlow('retrieve', ${l.id})`, true]);
+  if (st==="ready") acts.push(["Generate a new PIN", `newPin(${l.id})`]);
+  if (st==="attention") acts.push(["Mark as empty / available", `setStatus(${l.id}, 'available')`]);
+  if (st!=="offline" && st!=="busy") acts.push(["Open door", `runFlow('open', ${l.id})`]);
+  acts.push(["Close", "closeSheet()"]);
+  sheet(`<h2>Locker ${l.id}</h2>${info}<div class="acts">${
+    acts.map(([t,fn,p])=>`<button class="${p?"primary":""}" onclick="${fn}">${t}</button>`).join("")}</div>`);
+}
+async function setStatus(id, status){
+  try { await staffCall(`/api/staff/lockers/${id}/status`, {status}); closeSheet(); loadGrid(); } catch(e){ toast(e.message); }
+}
+async function newPin(id){
+  try { const r=await staffCall(`/api/staff/lockers/${id}/pin`, {});
+    sheet(`<h2>New PIN for locker ${id}</h2><div class="pinbig">${r.pin}</div>
+      <p class="sub">Send this PIN to the customer. The old PIN no longer works.</p>
+      <div class="acts"><button class="primary" onclick="closeSheet()">Done</button></div>`);
+  } catch(e){ toast(e.message); }
+}
+
+// --- staff load form with on-screen keyboard
+let kbdTarget=null, form={};
+function loadForm(id){
+  form={id, name:"", ticket:"", phone:""};
+  sheet(`<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+      <h2 style="flex:1;margin:0">Load locker ${id}</h2>
+      <button style="height:46px;padding:0 18px" onclick="closeSheet()">Cancel</button>
+      <button class="primary" style="height:46px;padding:0 18px;font-weight:700" onclick="submitLoad()">Open locker</button></div>
+    <div style="display:flex;gap:10px">
+      <div class="field" style="flex:2"><label>Customer name</label><div class="inp" data-k="name" onclick="focusField(this)"></div></div>
+      <div class="field" style="flex:1"><label>Ticket #</label><div class="inp" data-k="ticket" onclick="focusField(this)"></div></div>
+      <div class="field" style="flex:1.3"><label>Phone</label><div class="inp" data-k="phone" onclick="focusField(this)"></div></div>
+    </div>
+    <div class="kbd" id="kbd"></div>`, true);
+  buildKbd(); focusField(document.querySelector('.inp[data-k="name"]'));
+}
+function focusField(el){ document.querySelectorAll(".inp").forEach(e=>e.classList.remove("focus")); el.classList.add("focus"); kbdTarget=el; }
+function buildKbd(){
+  const rows=["1234567890","QWERTYUIOP","ASDFGHJKL-","ZXCVBNM.#"];
+  const k=$("kbd");
+  rows.forEach((r,i)=>{ const d=document.createElement("div");
+    [...r].forEach(ch=>d.appendChild(key(ch, ()=>typeCh(ch))));
+    if (i===3) d.appendChild(key("⌫", ()=>typeCh("BS"), "w"));
+    k.appendChild(d); });
+  const last=document.createElement("div"); last.appendChild(key("space", ()=>typeCh(" "), "w"));
+  last.lastChild.style.width="260px"; k.appendChild(last);
+}
+function key(t, fn, cls){ const b=document.createElement("button"); b.textContent=t; if(cls) b.className=cls; b.onclick=fn; return b; }
+function typeCh(ch){
+  if (!kbdTarget) return; const k=kbdTarget.dataset.k;
+  if (ch==="BS") form[k]=form[k].slice(0,-1); else if (form[k].length<40) form[k]+= (k==="name" && form[k] && form[k].slice(-1)!==" ") ? ch.toLowerCase() : ch;
+  kbdTarget.textContent=form[k];
+}
+async function submitLoad(){
+  if (!form.name && !form.ticket){ toast("Enter a customer name or ticket number"); return; }
+  runFlow("load", form.id, {name:form.name, ticket:form.ticket, phone:form.phone});
+}
+
+// --- staff door flows
+async function runFlow(kind, id, body){
+  let f;
+  try { f = await staffCall(`/api/staff/lockers/${id}/${kind}`, body||{}); }
+  catch(e){ toast(e.message); return; }
+  const title = {load:"Loading", retrieve:"Retrieving from", open:"Opening"}[kind]+" locker "+id;
+  const prompts = {
+    opening:"Unlocking…",
+    open: kind==="load" ? "Place the device inside and close the door." :
+          kind==="retrieve" ? "Take the device (and its form) out, then close the door." : "Close the door when you're finished.",
+    settling:"Checking the scale…",
+  };
+  let last="";
+  const show = h=>{ if (h!==last){ last=h; sheet(h); } };
+  const poll = async ()=>{
+    if (state.screen!=="staff") return;
+    let s; try { s = await staffCall("/api/staff/flow/"+f.id); } catch(e){ return; }
+    let body = `<h2>${title}</h2>`;
+    if (s.active && prompts[s.stage]) body += `<p class="sub" style="font-size:20px">${prompts[s.stage]}</p>`;
+    if (s.stage==="empty") body += `<p class="sub">${esc(s.message)}</p><div class="acts">
+      <button class="primary" onclick="flowAct('${f.id}','reopen')">Reopen locker</button>
+      <button onclick="flowAct('${f.id}','cancel')">Cancel</button></div>`;
+    else if (s.stage==="not_empty") body += `<p class="sub">${esc(s.message)}</p><div class="acts">
+      <button class="primary" onclick="flowAct('${f.id}','reopen')">Reopen locker</button>
+      <button onclick="flowAct('${f.id}','finish')">Leave it — keep current status</button></div>`;
+    else if (!s.active){
+      if (kind==="load" && s.stage==="done" && s.result.pin){
+        body += `<p class="sub">Loaded. Send the customer this PIN:</p><div class="pinbig">${s.result.pin}</div>
+          <p class="small">It is only shown now. You can generate a new one later if needed.</p>`;
+      } else body += `<p class="sub">${esc(s.message)}</p>`;
+      body += `<div class="acts"><button class="primary" onclick="closeSheet();loadGrid()">Done</button></div>`;
+      show(body); return;
+    }
+    show(body);
+    setTimeout(poll, 600);
+  };
+  poll();
+}
+async function flowAct(id, action){
+  try { await staffCall(`/api/staff/flow/${id}/${action}`, {}); } catch(e){ toast(e.message); }
+}
+
+// --- activity log
+async function showLog(){
+  let d; try { d = await staffCall("/api/staff/activity?days=30&limit=100"); } catch(e){ toast(e.message); return; }
+  const rows = d.activity.map(a=>{
+    const t=new Date(a.ts*1000);
+    const when=t.toLocaleDateString([], {month:"short", day:"numeric"})+" "+t.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
+    const warn = !["dropoff_done","pickup_done","load_done","retrieve_done"].includes(a.kind);
+    return `<tr class="${warn?"warn":""}"><td class="t">${when}</td><td class="l">${a.locker_id??""}</td>
+      <td class="w">${esc(a.what)}${a.detail?`<br><span style="color:var(--muted)">${esc(a.detail)}</span>`:""}</td></tr>`;
+  }).join("") || `<tr><td class="t">No drop-offs or pickups in the last 30 days.</td></tr>`;
+  sheet(`<div style="display:flex;align-items:center;margin-bottom:6px"><h2 style="flex:1;margin:0">Drop-offs &amp; pickups · last 30 days</h2>
+    <button style="height:44px;padding:0 18px" onclick="closeSheet()">Close</button></div>
+    <table class="log">${rows}</table>
+    <p class="small">The full log, with a spreadsheet download, is on the admin page.</p>`, true);
+}
+
+// --- maintenance
+const MAINT = {
+  exit_kiosk:   ["Exit kiosk", "Close the locker screen and show the Pi's text login (for use with a keyboard). It comes back on the next reboot."],
+  restart_kiosk:["Restart kiosk", "Reload the locker screen. Takes about 15 seconds."],
+  reboot:       ["Reboot Pi", "Restart the whole system. Lockers can't be used for about a minute."],
+  shutdown:     ["Shut down Pi", "Turn the system off safely. To turn it back on, unplug the power and plug it back in. Lockers stay locked while it's off."],
+};
+function maintMenu(){
+  sheet(`<h2>Maintenance</h2><div class="acts">${
+    Object.entries(MAINT).map(([k,[t]])=>`<button class="${k==="shutdown"?"danger":""}" onclick="maintConfirm('${k}')">${t}</button>`).join("")
+  }<button onclick="closeSheet()">Close</button></div>`);
+}
+function maintConfirm(k){
+  const [t, d] = MAINT[k];
+  sheet(`<h2>${t}?</h2><p class="sub" style="font-size:18px">${d}</p>
+    <div class="acts"><button class="${k==="shutdown"||k==="reboot"?"danger":"primary"}" onclick="maintRun('${k}')">Yes — ${t}</button>
+    <button onclick="maintMenu()">Cancel</button></div>`);
+}
+async function maintRun(k){
+  try {
+    const r = await staffCall("/api/staff/system/"+k, {});
+    const msg = {exit_kiosk:"Closing the kiosk…", restart_kiosk:"Restarting the kiosk…", reboot:"Rebooting…", shutdown:"Shutting down. You can unplug the power once the screen goes dark."}[k];
+    sheet(`<h2>${msg}</h2>${r.simulated?'<p class="sub">(Simulator mode: nothing actually happens.)</p><div class="acts"><button onclick="closeSheet()">Close</button></div>':""}`);
+  } catch(e){ toast(e.message); }
+}
+</script>
+</body>
+</html>

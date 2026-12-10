@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Helper commands, e.g.:  sudo smartlocker set-password
+#                         sudo smartlocker add-staff "Alex" 0012345678
+#                         sudo smartlocker logs | restart | status
+set -e
+case "${1:-}" in
+  logs)    exec journalctl -u smartlocker -f ;;
+  restart) systemctl restart smartlocker; systemctl restart smartlocker-cage 2>/dev/null || systemctl restart smartlocker-kiosk 2>/dev/null; echo "Restarted." ;;
+  status)  systemctl --no-pager status smartlocker ;;
+  *)
+    set -a; source /etc/smartlocker.env; set +a
+    cd /opt/smartlocker
+    exec sudo -E -u locker /opt/smartlocker/.venv/bin/python -m app.cli "$@" ;;
+esac

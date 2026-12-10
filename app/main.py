@@ -1,0 +1,492 @@
+"""Web server: kiosk API (touchscreen), staff API (RFID / web admin), pages."""
+import logging
+import time
+
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+from . import __version__, auth, config, db, flasher, reports, system, updates
+from .hardware import make_bus
+from .service import LockerError, Service
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+
+db.init()
+bus = make_bus()
+svc = Service(bus)
+flash = flasher.Flasher(bus)
+
+app = FastAPI(title="Smart Lockers", version=__version__, docs_url=None, redoc_url=None)
+STATIC = config.BASE_DIR / "static"
+app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+
+@app.on_event("startup")
+def _startup():
+    bus.start()
+    svc.start()
+    reports.start()
+    updates.start()
+
+
+@app.exception_handler(LockerError)
+def _locker_error(_req, exc: LockerError):
+    return JSONResponse({"error": exc.msg, "code": exc.code}, status_code=400)
+
+
+# --------------------------------------------------------------- guards
+LOCAL = {"127.0.0.1", "::1", "localhost"}
+
+
+def kiosk_only(request: Request):
+    """Customer actions only come from the touchscreen on the Pi itself, so
+    nobody on the shop network can open lockers or guess PINs remotely."""
+    if request.client and request.client.host in LOCAL:
+        return
+    if config.SIMULATE:   # allow testing the kiosk from another computer
+        return
+    raise HTTPException(403, "Kiosk actions are only allowed on the kiosk")
+
+
+def staff(request: Request):
+    tok = request.headers.get("X-Staff-Token") or request.cookies.get("staff")
+    name = svc.check_token(tok)
+    if not name:
+        raise HTTPException(401, "Please sign in")
+    return name
+
+
+# ----------------------------------------------------------------- pages
+@app.get("/")
+def root():
+    return RedirectResponse("/kiosk")
+
+
+@app.get("/kiosk")
+def kiosk_page():
+    return FileResponse(STATIC / "kiosk.html")
+
+
+@app.get("/admin")
+def admin_page():
+    return FileResponse(STATIC / "admin.html")
+
+
+@app.get("/sim")
+def sim_page():
+    if not config.SIMULATE:
+        raise HTTPException(404)
+    return FileResponse(STATIC / "sim.html")
+
+
+# ------------------------------------------------------------- kiosk API
+class DropoffIn(BaseModel):
+    size: str
+
+
+class SwitchIn(BaseModel):
+    size: str
+
+
+class PinIn(BaseModel):
+    pin: str
+
+
+class CardIn(BaseModel):
+    card: str
+
+
+@app.get("/api/kiosk/info", dependencies=[Depends(kiosk_only)])
+def kiosk_info():
+    return {"business_name": db.get_setting("business_name"),
+            "sizes": config.SIZES,
+            "available": svc.availability(),
+            "pin_length": db.get_int("pin_length"),
+            "simulate": config.SIMULATE}
+
+
+@app.post("/api/kiosk/dropoff", dependencies=[Depends(kiosk_only)])
+def kiosk_dropoff(body: DropoffIn):
+    return svc.start_dropoff(body.size)
+
+
+@app.post("/api/kiosk/flow/{flow_id}/switch", dependencies=[Depends(kiosk_only)])
+def kiosk_switch(flow_id: str, body: SwitchIn):
+    return svc.switch_dropoff(flow_id, body.size)
+
+
+@app.post("/api/kiosk/pickup", dependencies=[Depends(kiosk_only)])
+def kiosk_pickup(body: PinIn):
+    return svc.start_pickup(body.pin)
+
+
+@app.get("/api/kiosk/flow/{flow_id}", dependencies=[Depends(kiosk_only)])
+def kiosk_flow(flow_id: str):
+    f = svc.flow(flow_id)
+    if f.actor != "customer":
+        raise HTTPException(404)
+    return f.public()
+
+
+@app.post("/api/kiosk/rfid", dependencies=[Depends(kiosk_only)])
+def kiosk_rfid(body: CardIn):
+    person = svc.staff_by_card(body.card)
+    if not person:
+        raise HTTPException(403, "Card not recognized")
+    db.log("staff_rfid", None, person["name"], person["name"])
+    return {"token": svc.issue_token(person["name"], db.get_int("staff_session_s")),
+            "name": person["name"]}
+
+
+# ------------------------------------------------------------- staff auth
+class LoginIn(BaseModel):
+    name: str
+    password: str
+
+
+@app.post("/api/auth/login")
+def login(body: LoginIn, response: Response):
+    if not auth.has_password():
+        raise HTTPException(400, "No admin password set yet. Run: smartlocker set-password")
+    if not auth.check_password(body.password):
+        time.sleep(1)
+        db.log("login_failed", None, body.name, body.name or "?")
+        raise HTTPException(401, "Wrong password")
+    name = (body.name or "admin").strip()[:40]
+    tok = svc.issue_token(name, 8 * 3600)
+    response.set_cookie("staff", tok, httponly=True, samesite="strict", max_age=8 * 3600)
+    db.log("login", None, "", name)
+    return {"name": name}
+
+
+@app.post("/api/auth/logout")
+def logout(request: Request, response: Response):
+    svc.revoke_token(request.headers.get("X-Staff-Token") or request.cookies.get("staff"))
+    response.delete_cookie("staff")
+    return {"ok": True}
+
+
+@app.get("/api/staff/me")
+def me(name: str = Depends(staff)):
+    return {"name": name}
+
+
+# -------------------------------------------------------------- staff API
+class LoadIn(BaseModel):
+    name: str = ""
+    phone: str = ""
+    ticket: str = ""
+
+
+class StatusIn(BaseModel):
+    status: str
+
+
+class LockerPatch(BaseModel):
+    size: str | None = None
+    enabled: bool | None = None
+
+
+@app.get("/api/staff/lockers")
+def staff_lockers(_: str = Depends(staff)):
+    return {"lockers": svc.lockers(include_private=True), "sizes": config.SIZES}
+
+
+@app.post("/api/staff/lockers/{locker_id}/load")
+def staff_load(locker_id: int, body: LoadIn, name: str = Depends(staff)):
+    return svc.staff_load(locker_id, body.name, body.phone, body.ticket, name)
+
+
+@app.post("/api/staff/lockers/{locker_id}/retrieve")
+def staff_retrieve(locker_id: int, name: str = Depends(staff)):
+    return svc.staff_retrieve(locker_id, name)
+
+
+@app.post("/api/staff/lockers/{locker_id}/open")
+def staff_open(locker_id: int, name: str = Depends(staff)):
+    return svc.staff_open(locker_id, name)
+
+
+@app.post("/api/staff/lockers/{locker_id}/pin")
+def staff_new_pin(locker_id: int, name: str = Depends(staff)):
+    return {"pin": svc.new_pin(locker_id, name)}
+
+
+@app.post("/api/staff/lockers/{locker_id}/status")
+def staff_status(locker_id: int, body: StatusIn, name: str = Depends(staff)):
+    svc.set_status(locker_id, body.status, name)
+    return {"ok": True}
+
+
+@app.patch("/api/staff/lockers/{locker_id}")
+def staff_patch(locker_id: int, body: LockerPatch, name: str = Depends(staff)):
+    svc.update_locker(locker_id, body.size, body.enabled, name)
+    return {"ok": True}
+
+
+@app.delete("/api/staff/lockers/{locker_id}")
+def staff_delete(locker_id: int, name: str = Depends(staff)):
+    svc.unassign_module(locker_id, name)
+    return {"ok": True}
+
+
+def _uid(locker_id):
+    with db.tx() as c:
+        r = c.execute("SELECT uid FROM lockers WHERE id=?", (locker_id,)).fetchone()
+    if not r or not r["uid"]:
+        raise HTTPException(404, "No module assigned")
+    return r["uid"]
+
+
+@app.post("/api/staff/lockers/{locker_id}/identify")
+def staff_identify(locker_id: int, _: str = Depends(staff)):
+    return {"ok": bus.identify(_uid(locker_id))}
+
+
+@app.post("/api/staff/lockers/{locker_id}/tare")
+def staff_tare(locker_id: int, name: str = Depends(staff)):
+    db.log("tare", locker_id, "", name)
+    return {"ok": bus.tare(_uid(locker_id))}
+
+
+@app.get("/api/staff/flow/{flow_id}")
+def staff_flow(flow_id: str, _: str = Depends(staff)):
+    return svc.flow_public(flow_id, staff=True)
+
+
+@app.post("/api/staff/flow/{flow_id}/{action}")
+def staff_flow_action(flow_id: str, action: str, name: str = Depends(staff)):
+    svc.flow_action(flow_id, action, name)
+    return svc.flow_public(flow_id, staff=True)
+
+
+# ---- modules / firmware
+class AdoptIn(BaseModel):
+    uid: str
+    locker_id: int
+    size: str
+
+
+class FlashIn(BaseModel):
+    port: str
+
+
+@app.get("/api/staff/modules")
+def staff_modules(_: str = Depends(staff)):
+    new, unknown = svc.unassigned_modules()
+    mods, _u = bus.snapshot()
+    outdated = [{"uid": u, "port": m["port"], "fw": m["fw"]}
+                for u, m in mods.items() if m["online"] and flasher.is_outdated(m["fw"])]
+    with db.tx() as c:
+        used = [r["id"] for r in c.execute("SELECT id FROM lockers")]
+    return {"new": new, "unknown": unknown, "outdated": outdated,
+            "firmware": flasher.bundled(), "jobs": flash.status(),
+            "next_locker_id": (max(used) + 1) if used else 1}
+
+
+@app.post("/api/staff/modules/adopt")
+def staff_adopt(body: AdoptIn, name: str = Depends(staff)):
+    svc.adopt_module(body.uid, body.locker_id, body.size, name)
+    return {"ok": True}
+
+
+class UidIn(BaseModel):
+    uid: str
+
+
+@app.post("/api/staff/modules/identify")
+def staff_identify_uid(body: UidIn, _: str = Depends(staff)):
+    return {"ok": bus.identify(body.uid.upper())}
+
+
+@app.post("/api/staff/modules/flash")
+def staff_flash(body: FlashIn, name: str = Depends(staff)):
+    try:
+        flash.flash(body.port, name)
+    except RuntimeError as e:
+        raise HTTPException(400, str(e))
+    return {"ok": True}
+
+
+# ---- staff cards
+class StaffIn(BaseModel):
+    name: str
+    card_id: str
+
+
+@app.get("/api/staff/staff")
+def staff_list(_: str = Depends(staff)):
+    with db.tx() as c:
+        people = [dict(r) for r in c.execute("SELECT * FROM staff ORDER BY name")]
+    last = svc.last_unknown_card
+    return {"staff": people,
+            "last_unknown_card": ({"card_id": last[0], "ts": last[1]}
+                                  if last and time.time() - last[1] < 600 else None)}
+
+
+@app.post("/api/staff/staff")
+def staff_add(body: StaffIn, name: str = Depends(staff)):
+    if not body.name.strip() or not body.card_id.strip():
+        raise HTTPException(400, "Name and card are required")
+    try:
+        with db.tx() as c:
+            c.execute("INSERT INTO staff(name, card_id) VALUES (?, ?)",
+                      (body.name.strip(), body.card_id.strip()))
+    except Exception:
+        raise HTTPException(400, "That card is already registered")
+    svc.last_unknown_card = None
+    db.log("staff_added", None, body.name, name)
+    return {"ok": True}
+
+
+@app.delete("/api/staff/staff/{staff_id}")
+def staff_remove(staff_id: int, name: str = Depends(staff)):
+    with db.tx() as c:
+        c.execute("DELETE FROM staff WHERE id=?", (staff_id,))
+    db.log("staff_removed", None, str(staff_id), name)
+    return {"ok": True}
+
+
+# ---- history and settings
+@app.get("/api/staff/events")
+def staff_events(limit: int = 200, locker: int | None = None, _: str = Depends(staff)):
+    q, args = "SELECT * FROM events", []
+    if locker is not None:
+        q += " WHERE locker_id=?"
+        args.append(locker)
+    q += " ORDER BY id DESC LIMIT ?"
+    args.append(min(limit, 2000))
+    with db.tx() as c:
+        return {"events": [dict(r) for r in c.execute(q, args)]}
+
+
+# ---- drop-off / pickup activity log
+@app.get("/api/staff/activity")
+def staff_activity(days: int = 30, limit: int = 500, _: str = Depends(staff)):
+    since = time.time() - min(days, 3650) * 86400
+    return {"activity": reports.activity(since, limit=min(limit, 5000))}
+
+
+@app.get("/api/staff/activity.csv")
+def staff_activity_csv(days: int = 90, _: str = Depends(staff)):
+    since = time.time() - min(days, 3650) * 86400
+    rows = list(reversed(reports.activity(since)))
+    return PlainTextResponse(reports.to_csv(rows), media_type="text/csv", headers={
+        "Content-Disposition": f'attachment; filename="locker-log-{time.strftime("%Y-%m-%d")}.csv"'})
+
+
+@app.post("/api/staff/email/test")
+def staff_email_test(name: str = Depends(staff)):
+    try:
+        reports.send_email("Locker system test email",
+                           "This is a test from your locker system. Email is working.")
+    except Exception as e:
+        raise HTTPException(400, f"Email failed: {e}")
+    db.log("email_test", None, "", name)
+    return {"ok": True}
+
+
+@app.post("/api/staff/email/last-month")
+def staff_email_last_month(name: str = Depends(staff)):
+    y, mth = reports._prev_month()
+    try:
+        reports.send_monthly(y, mth, actor=name)
+    except Exception as e:
+        raise HTTPException(400, f"Email failed: {e}")
+    return {"ok": True}
+
+
+# ---- software updates
+class AutoCheckIn(BaseModel):
+    enabled: bool
+
+
+@app.get("/api/staff/updates")
+def staff_updates(_: str = Depends(staff)):
+    return updates.info()
+
+
+@app.post("/api/staff/updates/check")
+def staff_updates_check(name: str = Depends(staff)):
+    return updates.check()
+
+
+@app.post("/api/staff/updates/auto")
+def staff_updates_auto(body: AutoCheckIn, name: str = Depends(staff)):
+    db.set_setting("update_auto_check", "1" if body.enabled else "0")
+    return updates.info()
+
+
+@app.post("/api/staff/updates/install")
+def staff_updates_install(name: str = Depends(staff)):
+    busy = any(f.active for f in svc.flows.values())
+    try:
+        updates.install(busy)
+    except Exception as e:
+        raise HTTPException(400, str(e))
+    db.log("update_install", None, updates.info()["latest"], name)
+    return {"ok": True}
+
+
+# ---- maintenance (kiosk staff mode only)
+@app.post("/api/staff/system/{action}", dependencies=[Depends(kiosk_only)])
+def staff_system(action: str, name: str = Depends(staff)):
+    if action not in system.ACTIONS:
+        raise HTTPException(400, "Unknown action")
+    db.log("maintenance", None, action, name)
+    try:
+        ran = system.run(action)
+    except Exception as e:
+        raise HTTPException(500, f"Couldn't do that: {e}")
+    return {"ok": True, "simulated": not ran}
+
+
+@app.get("/api/staff/settings")
+def staff_settings(_: str = Depends(staff)):
+    s = {k: v for k, v in db.all_settings().items() if k in config.DEFAULT_SETTINGS}
+    s["smtp_password"] = "********" if s.get("smtp_password") else ""
+    s["last_report_month"] = db.get_setting("last_report_month") or ""
+    return s
+
+
+@app.post("/api/staff/settings")
+def staff_settings_save(body: dict, name: str = Depends(staff)):
+    for k, v in body.items():
+        if k not in config.DEFAULT_SETTINGS:
+            continue
+        if k == "smtp_password" and v == "********":
+            continue   # unchanged
+        if k not in config.TEXT_SETTINGS:
+            try:
+                if int(v) < 0:
+                    raise ValueError
+            except (TypeError, ValueError):
+                raise HTTPException(400, f"{k} must be a whole number")
+        db.set_setting(k, v)
+    db.log("settings", None, ",".join(body.keys()), name)
+    return {"ok": True}
+
+
+# --------------------------------------------------------------- simulator
+class SimIn(BaseModel):
+    door: str | None = None
+    weight_g: float | None = None
+    plugged: bool | None = None
+
+
+@app.get("/api/sim")
+def sim_state():
+    if not config.SIMULATE:
+        raise HTTPException(404)
+    mods, _ = bus.snapshot()
+    return {"modules": mods, "lockers": svc.lockers(include_private=True)}
+
+
+@app.post("/api/sim/{uid}")
+def sim_set(uid: str, body: SimIn):
+    if not config.SIMULATE:
+        raise HTTPException(404)
+    bus.sim_set(uid, door=body.door, weight_g=body.weight_g, plugged=body.plugged)
+    return {"ok": True}

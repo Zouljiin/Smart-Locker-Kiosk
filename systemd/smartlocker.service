@@ -1,0 +1,19 @@
+[Unit]
+Description=Smart Locker app
+After=network.target
+Wants=network.target
+
+[Service]
+User=locker
+Group=locker
+EnvironmentFile=/etc/smartlocker.env
+WorkingDirectory=/opt/smartlocker
+ExecStart=/opt/smartlocker/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port ${LOCKER_PORT}
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+ProtectSystem=full
+ReadWritePaths=/var/lib/smartlocker
+
+[Install]
+WantedBy=multi-user.target

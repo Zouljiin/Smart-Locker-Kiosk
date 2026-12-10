@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Locker Simulator</title>
+<style>
+ body{font:15px/1.4 "Ubuntu",Arial,sans-serif; margin:20px; background:#f4f6f9; color:#1b2330}
+ .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:12px}
+ .c{background:#fff; border:1px solid #dde3ea; border-radius:12px; padding:12px}
+ .n{font-size:22px; font-weight:700} .m{color:#6b7686; font-size:13px}
+ button{font:inherit; font-size:13px; padding:6px 9px; margin:3px 3px 0 0; border:1px solid #ccd3dc; border-radius:7px; background:#f7f8fa; cursor:pointer}
+ .open{color:#c62828; font-weight:700} .closed{color:#2e7d32; font-weight:700}
+</style></head><body>
+<h2>Locker simulator</h2>
+<p class="m">Stands in for the real locker modules while testing. Unlocking from the kiosk pops a door open here. Use
+"Put item in" / "Take item out" and "Close door" to act like a person at the lockers.</p>
+<div class="grid" id="g"></div>
+<script>
+async function set(uid, body){ await fetch("/api/sim/"+uid,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}); load(); }
+async function load(){
+  const d=await (await fetch("/api/sim")).json();
+  const byUid={}; d.lockers.forEach(l=>byUid[l.uid]=l);
+  document.getElementById("g").innerHTML=Object.values(d.modules).map(m=>{
+    const l=byUid[m.uid]||{};
+    return `<div class="c"><div class="n">Locker ${l.id??"?"} <span class="m">${l.size||""}</span></div>
+      <div>Status: <b>${l.status||"unassigned"}</b></div>
+      <div>Door: <span class="${m.door}">${m.door}</span> · ${Math.round(m.weight_g)} g · ${m.online?"online":"OFFLINE"}</div>
+      <button onclick="set('${m.uid}',{door:'open'})">Open door</button>
+      <button onclick="set('${m.uid}',{door:'closed'})">Close door</button><br>
+      <button onclick="set('${m.uid}',{weight_g:180})">Put phone in</button>
+      <button onclick="set('${m.uid}',{weight_g:2200})">Put laptop in</button>
+      <button onclick="set('${m.uid}',{weight_g:12000})">Put PC in</button>
+      <button onclick="set('${m.uid}',{weight_g:0})">Take item out</button><br>
+      <button onclick="set('${m.uid}',{plugged:${!m.online}})">${m.online?"Unplug module":"Plug module in"}</button></div>`;
+  }).join("");
+}
+load(); setInterval(load, 1500);
+</script></body></html>

@@ -1,0 +1,64 @@
+"""Runtime configuration. Override any value with an environment variable
+(set them in /etc/smartlocker.env on the Pi)."""
+import os
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+def _env(name, default):
+    return os.environ.get(name, default)
+
+
+DATA_DIR = Path(_env("LOCKER_DATA_DIR", BASE_DIR / "data"))
+DB_PATH = DATA_DIR / "locker.db"
+FIRMWARE_DIR = Path(_env("LOCKER_FIRMWARE_DIR", BASE_DIR / "firmware"))
+
+# Run with virtual lockers instead of real USB modules.
+SIMULATE = _env("LOCKER_SIM", "0") == "1"
+
+HOST = _env("LOCKER_HOST", "0.0.0.0")
+PORT = int(_env("LOCKER_PORT", "8000"))
+
+# GitHub "owner/repo" that software updates come from (blank = updates off).
+UPDATE_REPO = _env("LOCKER_UPDATE_REPO", "Zouljiin/Smart-Locker-Kiosk")
+
+# Locker sizes, smallest to largest. The kiosk offers the next size up
+# when every locker of the requested size is taken.
+SIZES = ["laptop", "desktop", "oversized"]
+SIZE_LABELS = {"laptop": "Laptop", "desktop": "Desktop", "oversized": "Oversized"}
+
+# USB vendor:product IDs treated as locker modules. Anything else on the
+# USB bus (keyboards, RFID readers, flash drives) is ignored.
+MODULE_USB_IDS = {
+    (0x10C4, 0xEA60),  # Silicon Labs CP210x (D1 mini ESP32 and many others)
+    (0x1A86, 0x7523),  # WCH CH340
+    (0x1A86, 0x55D4),  # WCH CH9102
+    (0x303A, 0x1001),  # Espressif native USB (ESP32-S3/C3)
+    (0x303A, 0x0002),  # Espressif ESP32-S2 native USB
+}
+SERIAL_BAUD = 115200
+
+# Defaults for values staff can change on the admin Settings page.
+DEFAULT_SETTINGS = {
+    "occupied_threshold_g": "80",     # weight above this = something is inside
+    "unlock_pulse_ms": "600",         # how long the latch coil is energized
+    "pin_length": "6",
+    "pin_max_attempts": "5",          # wrong PINs before the keypad locks out
+    "pin_lockout_s": "60",
+    "door_open_timeout_s": "180",     # drop-off abandoned if door never closes
+    "staff_session_s": "120",         # kiosk staff mode idle timeout
+    "business_name": "Smart Lockers",  # change on the admin Settings page
+    "log_retention_days": "90",       # older log entries are deleted
+    # monthly emailed log (Settings → Email on the admin page)
+    "monthly_report_enabled": "0",
+    "report_to": "",
+    "smtp_host": "",
+    "smtp_port": "587",
+    "smtp_security": "starttls",      # starttls | ssl | none
+    "smtp_user": "",
+    "smtp_password": "",
+    "smtp_from": "",
+}
+TEXT_SETTINGS = {"business_name", "report_to", "smtp_host", "smtp_security", "smtp_user",
+                 "smtp_password", "smtp_from"}

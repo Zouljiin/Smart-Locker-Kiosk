@@ -1,0 +1,200 @@
+# Smart Locker Kiosk
+
+Self-service drop-off and pickup lockers for repair shops (computers, phones, printers and other devices).
+Customers drop devices off and pick up finished repairs with a PIN, any time, without staff at the counter.
+This is the host software. It runs on a
+Raspberry Pi (3B or newer) with the official 7" touchscreen, under Raspberry Pi OS
+(Ubuntu Server also works), and has three parts:
+
+- **Touchscreen kiosk** (`/kiosk`)
+  - **Pickup:** the customer enters the PIN you texted or emailed them.
+  - **Drop-off:** the customer picks a device type, reads the instructions, and the first free locker of that size opens. They can switch lockers if the device doesn't fit.
+  - **Staff mode:** staff tap an RFID card to load repaired devices, retrieve drop-offs, open any locker, and generate PINs.
+- **Web admin** (`/admin`): use it from any PC or phone on the shop network. It has the same staff controls, plus module setup, firmware, staff cards, history, and settings.
+- **Locker modules:** one ESP32 per locker, plugged into a USB hub. They're detected automatically. You set up a new module with one click, and a blank board gets firmware from the Pi. See `PROTOCOL.md`.
+
+**License:** GPL-3.0 (see `LICENSE`). You're free to use, change and share it. If you distribute a
+modified version, you must share its source under the same license.
+
+**Status:** early release. The ESP32 locker-module firmware is still in progress (see `PROTOCOL.md`);
+until then the app can be tried with the built-in simulator.
+
+## What you need
+
+- Raspberry Pi 3B or newer, official 7" touchscreen, and a good power supply
+- A USB RFID reader in keyboard mode, for staff cards
+- Per locker: an ESP32 (e.g. D1 mini ESP32), a 12 V electric cabinet latch with a door switch, 4 half-bridge
+  load cells with an HX711, and a MOSFET driver
+- A powered USB hub and a 12 V supply for the locks
+
+## 1. Install Raspberry Pi OS
+
+1. In **Raspberry Pi Imager**, choose:
+   - Device: your Pi (e.g. *Raspberry Pi 3*)
+   - OS: **Raspberry Pi OS Lite (64-bit)**. Lite is best on a Pi 3B, which only has 1 GB of RAM;
+     the full desktop version also works, but the installer switches it to kiosk-only.
+   - Storage: your SD card
+2. In the customization step, set:
+   - hostname `lockers`
+   - a username and password
+   - Wi-Fi, if you're not using Ethernet
+   - under Services, **enable SSH** with password login
+3. Write the card, put it in the Pi (touchscreen attached), and power it on. Give it a few minutes on first boot.
+4. From your computer (PowerShell on Windows, Terminal on Mac):
+   ```
+   ssh <your-user>@lockers.local
+   sudo apt update && sudo apt full-upgrade -y && sudo reboot
+   ```
+   If `lockers.local` isn't found, use the Pi's IP address from your router's device list.
+
+<details><summary>Using Ubuntu Server instead</summary>
+
+Write *Ubuntu Server 26.04 LTS (64-bit)* with Imager (customization is grayed out for Ubuntu; that's expected).
+With Ethernet connected, boot it, find its IP in your router's device list, and run `ssh ubuntu@<ip>`.
+The password is `ubuntu`, and you're asked to change it on first login. Then continue with step 2 below.
+</details>
+
+## 2. Install the locker software
+
+On the Pi (over SSH):
+```
+curl -LO https://github.com/Zouljiin/Smart-Locker-Kiosk/releases/latest/download/smartlocker.zip
+sudo apt install -y unzip && unzip smartlocker.zip && cd smartlocker
+sudo ./scripts/install.sh
+sudo smartlocker set-password        # password for the web admin page
+sudo reboot
+```
+The touchscreen shows the locker kiosk after boot. The admin page is at
+`http://lockers.local:8000/admin`. Set your business name under **Settings**.
+
+## 3. Try it before the lockers are built
+
+```
+sudo sed -i 's/LOCKER_SIM=0/LOCKER_SIM=1/' /etc/smartlocker.env
+sudo smartlocker restart
+```
+This gives you 5 virtual lockers: 3 laptop, 1 desktop, and 1 oversized. Open
+`http://lockers.local:8000/sim` on another computer to open and close doors and to put items
+in or take them out, while you use the touchscreen. Set it back to `0` when the real
+lockers are connected. The simulator's lockers stay in the database, so remove them on
+the admin page's Lockers tab (More… → Remove), or delete `/var/lib/smartlocker/locker.db`
+before switching.
+
+## 4. Staff RFID cards
+
+Use a **USB RFID reader** that acts as a keyboard ("HID keyboard emulation"). These are
+common, inexpensive, and need no drivers. Plug it into the Pi, then add cards in one of two ways:
+
+- **Easiest:** tap the new card on the kiosk. It says "Card not recognized". Then on the admin page, open **Staff cards → Use this card → Add**.
+- **From the command line:** `sudo smartlocker add-staff "Alex" 0012345678`
+
+## 5. Adding lockers
+
+Plug a programmed module into the hub. It appears under **Admin → Modules → New modules**.
+Click **Blink LED** to confirm which locker it is, choose the locker number and size, and
+click **Add locker**.
+
+A blank ESP32 shows up under *Boards without locker firmware* and can be flashed from that
+page once firmware is in `firmware/`.
+
+## How the lockers behave
+
+| Status | Meaning |
+|---|---|
+| Available | Empty. Offered to customers for drop-off. |
+| Dropped off | A customer's device is inside. Staff: *Open & retrieve*. |
+| Ready | A repaired device is inside and the customer's PIN opens it. |
+| In use | A door is open right now. |
+| Attention | Something didn't add up. For example: a drop-off door closed with nothing detected, something was left behind at pickup, a door was left open, or the power went out mid-use. Check the locker, then use *Set status*. |
+| Offline | Its module isn't connected. Never offered to customers. |
+
+**Security notes**
+- Customer actions, like opening a locker for drop-off or entering a PIN, only work from the touchscreen itself. Nobody on the network can open a locker or guess PINs remotely.
+- Five wrong PINs lock the keypad for 60 seconds. You can change this in Settings.
+- PINs are stored hashed and shown only once, when created. If a customer loses theirs, generate a new one.
+- The admin page uses plain HTTP, so keep it on your shop network. Don't expose port 8000 to the internet.
+
+## Staff maintenance and logs
+
+In staff mode (tap an RFID card on the kiosk):
+- **Log:** drop-offs and pickups from the last 30 days, with problems highlighted.
+- **Maintenance:**
+  - **Exit kiosk:** shows the Pi's text login on the screen, for use with a keyboard. The kiosk comes back on the next reboot.
+  - **Restart kiosk**
+  - **Reboot Pi**
+  - **Shut down Pi:** unplug and replug the power to turn it back on. Lockers stay locked while it's off.
+
+Each one asks for confirmation. They only work from the touchscreen, not from the network.
+They're allowed by a narrow permission rule (`/etc/polkit-1/rules.d/50-smartlocker.rules`) that lets the app do
+those four things and nothing else.
+
+On the admin page, **Drop-offs & pickups** shows the full log for 7 days up to a year, with totals and a
+**Download spreadsheet (CSV)** button.
+
+## Monthly emailed log and retention
+
+- **Retention:** the system keeps 90 days of log history and deletes older entries automatically.
+  You can change this under **Settings → Keep the log for this many days**.
+- **Monthly email:** set it up under **Admin → Settings → Email: monthly log**.
+  - Turn it **On** and enter the address(es) to send to.
+  - Enter your mail server details. For Gmail: `smtp.gmail.com`, port 587, STARTTLS, and an **App Password**.
+  - Save, then click **Send test email**.
+
+  On the 1st of each month, last month's log is emailed as a CSV spreadsheet, with totals and any problems
+  listed in the email. If the Pi is off on the 1st, it sends once it's back on. **Send last month's log now**
+  sends it on demand.
+
+## Updates
+
+The Pi checks GitHub once a day for a new release. When there is one, the admin page shows a banner,
+and **Settings → Software updates** has a **Check for updates** button.
+
+Click **Install** to update. The update:
+- downloads the release and verifies its checksum before changing anything
+- keeps your lockers, logs and settings
+- restarts the app; lockers are unavailable for a minute or two, and customer devices stay locked
+- restores the previous version automatically if the new one doesn't start
+
+Updates only install when you click Install, never on their own. From the command line:
+`sudo systemctl start smartlocker-update`, with progress in `journalctl -u smartlocker-update -f`.
+
+## Useful commands
+
+```
+sudo smartlocker logs        # live log
+sudo smartlocker restart     # restart app and kiosk
+sudo smartlocker status
+```
+
+## Kiosk display notes
+
+- **Raspberry Pi OS:** the touchscreen runs **Cage**, a minimal full-screen window manager, with **Chromium**
+  in kiosk mode, started by the `smartlocker-cage` service. The Pi boots straight to the kiosk with no desktop.
+  To get a desktop back:
+  `sudo systemctl disable smartlocker-cage && sudo systemctl set-default graphical.target && sudo reboot`
+- **Ubuntu:** the touchscreen runs **Ubuntu Frame** with the **WPE WebKit kiosk** snap.
+- **Screen upside down after mounting:** tell me which OS you're on and I'll give you the exact setting.
+
+## Releasing a new version (maintainers)
+
+1. Update `__version__` in `app/__init__.py` (e.g. `0.2.0`) and add a `## 0.2.0` section to `CHANGELOG.md`.
+2. Commit, then tag and push:
+   ```
+   git tag v0.2.0
+   git push origin main v0.2.0
+   ```
+3. GitHub Actions builds `smartlocker.zip` and its `.sha256`, and publishes the release using the changelog
+   section as release notes. Every locker sees it within a day, or immediately with **Check for updates**.
+
+To run your own fork, set `LOCKER_UPDATE_REPO=<you>/<repo>` in `/etc/smartlocker.env` so lockers take
+updates from your releases.
+
+## Contributing
+
+Issues and pull requests are welcome. To try the app on any computer without a Pi or hardware:
+```
+pip install -r requirements.txt
+LOCKER_SIM=1 LOCKER_DATA_DIR=./data python -m uvicorn app.main:app --port 8000
+```
+Then open `http://localhost:8000/kiosk`, plus `/sim` to drive the virtual lockers and `/admin` for the
+admin page. Set an admin password first with `LOCKER_DATA_DIR=./data python -m app.cli set-password`.

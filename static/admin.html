@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Locker Admin</title>
+<style>
+  :root{--bg:#f4f6f9; --panel:#fff; --line:#e1e6ee; --text:#1b2330; --muted:#6b7686; --accent:#d32f2f;
+    --ok:#2e9e5b; --warn:#c98a00; --info:#2f6fd0; --bad:#d32f2f}
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--bg); color:var(--text); font:15px/1.45 "Ubuntu","Segoe UI",Roboto,Arial,sans-serif}
+  header{background:#141a22; color:#fff; padding:12px 20px; display:flex; align-items:center; gap:18px; flex-wrap:wrap}
+  header b{font-size:17px}
+  nav{display:flex; gap:4px; flex-wrap:wrap}
+  nav button{background:transparent; color:#b8c2d0; border:0; padding:8px 12px; border-radius:8px; font:inherit; cursor:pointer}
+  nav button.on{background:#2a3340; color:#fff}
+  header .who{margin-left:auto; color:#b8c2d0; font-size:14px}
+  header .who a{color:#fff; margin-left:10px; cursor:pointer}
+  main{padding:20px; max-width:1200px; margin:0 auto}
+  .tab{display:none} .tab.on{display:block}
+  h2{margin:0 0 12px; font-size:20px} h3{margin:18px 0 8px; font-size:16px}
+  .muted{color:var(--muted)}
+  .cards{display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:14px}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; border-top:5px solid #999}
+  .card .hd{display:flex; justify-content:space-between; align-items:baseline}
+  .card .n{font-size:24px; font-weight:700}
+  .pill{font-size:12px; font-weight:700; padding:3px 9px; border-radius:20px; color:#fff; background:#888}
+  .s-available{border-top-color:var(--ok)} .p-available{background:var(--ok)}
+  .s-dropped_off{border-top-color:var(--warn)} .p-dropped_off{background:var(--warn)}
+  .s-ready{border-top-color:var(--info)} .p-ready{background:var(--info)}
+  .s-busy{border-top-color:#7a6fd0} .p-busy{background:#7a6fd0}
+  .s-attention{border-top-color:var(--bad)} .p-attention{background:var(--bad)}
+  .s-offline{border-top-color:#9aa3ad; opacity:.75} .p-offline{background:#9aa3ad}
+  .kv{font-size:14px; margin:8px 0; color:#333} .kv span{color:var(--muted)}
+  .acts{display:flex; flex-wrap:wrap; gap:6px; margin-top:10px}
+  button.b{font:inherit; font-size:13.5px; border:1px solid var(--line); background:#f7f8fa; color:var(--text);
+    padding:6px 10px; border-radius:8px; cursor:pointer}
+  button.b:hover{background:#eef1f5}
+  button.p{background:var(--accent); border-color:var(--accent); color:#fff} button.p:hover{background:#b72828}
+  button.d{color:var(--bad)}
+  table{width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden}
+  th,td{text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); font-size:14px; vertical-align:top}
+  th{background:#f0f3f7; font-weight:600}
+  input,select{font:inherit; padding:7px 9px; border:1px solid #cdd5df; border-radius:8px; background:#fff}
+  .form{display:flex; gap:8px; flex-wrap:wrap; align-items:end}
+  .form label{display:flex; flex-direction:column; font-size:13px; color:var(--muted); gap:3px}
+  .box{background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:14px}
+  .modal{position:fixed; inset:0; background:rgba(10,15,25,.5); display:none; align-items:center; justify-content:center; z-index:9}
+  .modal.on{display:flex}
+  .modal .in{background:#fff; border-radius:14px; padding:20px; width:min(460px,94vw); max-height:90vh; overflow:auto}
+  .pin{font-size:46px; font-weight:800; letter-spacing:6px; text-align:center; margin:10px 0}
+  .login{max-width:360px; margin:60px auto; background:#fff; border:1px solid var(--line); border-radius:14px; padding:24px}
+  .login input{width:100%; margin:6px 0 12px}
+  .err{color:var(--bad); min-height:20px}
+  pre{white-space:pre-wrap; font-size:12px; background:#f4f6f9; padding:8px; border-radius:8px; max-height:200px; overflow:auto}
+  .legend{display:flex; gap:12px; flex-wrap:wrap; font-size:13px; margin-bottom:12px}
+</style>
+</head>
+<body>
+<div id="loginView" style="display:none">
+  <div class="login">
+    <h2>Locker Admin</h2>
+    <label class="muted">Your name</label><input id="lname" autocomplete="username">
+    <label class="muted">Admin password</label><input id="lpw" type="password" autocomplete="current-password">
+    <div class="err" id="lerr"></div>
+    <button class="b p" style="width:100%;padding:10px" onclick="login()">Sign in</button>
+  </div>
+</div>
+
+<div id="appView" style="display:none">
+<header>
+  <b>Smart Lockers</b>
+  <nav>
+    <button data-t="lockers" class="on">Lockers</button>
+    <button data-t="activity">Drop-offs &amp; pickups</button>
+    <button data-t="modules">Modules</button>
+    <button data-t="staff">Staff cards</button>
+    <button data-t="history">History</button>
+    <button data-t="settings">Settings</button>
+  </nav>
+  <div class="who">Signed in as <span id="me"></span><a onclick="logout()">Sign out</a></div>
+</header>
+<main>
+  <div id="updBanner" style="display:none" class="box"></div>
+  <section class="tab on" id="t-lockers">
+    <div class="legend">
+      <span><span class="pill p-available">Available</span></span>
+      <span><span class="pill p-dropped_off">Dropped off</span> customer device waiting</span>
+      <span><span class="pill p-ready">Ready</span> waiting for customer pickup</span>
+      <span><span class="pill p-attention">Attention</span> check this locker</span>
+    </div>
+    <div class="cards" id="lockerCards"></div>
+  </section>
+
+  <section class="tab" id="t-activity">
+    <div class="form" style="margin-bottom:12px;justify-content:space-between">
+      <h2 style="margin:0">Drop-offs &amp; pickups</h2>
+      <div class="form">
+        <label>Show<select id="actDays" onchange="refresh()">
+          <option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option>
+          <option value="90">Last 90 days</option><option value="365">Last year</option></select></label>
+        <button class="b" onclick="location.href='/api/staff/activity.csv?days='+$('actDays').value">Download spreadsheet (CSV)</button>
+      </div>
+    </div>
+    <div class="legend" id="actSummary"></div>
+    <table><thead><tr><th>When</th><th>Locker</th><th>Event</th><th>Details</th><th>By</th></tr></thead><tbody id="actRows"></tbody></table>
+  </section>
+
+  <section class="tab" id="t-modules">
+    <h2>Locker modules</h2>
+    <div class="box" id="fwBox"></div>
+    <h3>New modules waiting to be set up</h3><div id="newMods" class="muted">None</div>
+    <h3>Boards without locker firmware</h3><div id="unknownMods" class="muted">None</div>
+    <h3>Modules with older firmware</h3><div id="oldMods" class="muted">None</div>
+  </section>
+
+  <section class="tab" id="t-staff">
+    <h2>Staff RFID cards</h2>
+    <div class="box">
+      <div class="form">
+        <label>Name<input id="sname"></label>
+        <label>Card number<input id="scard"></label>
+        <button class="b p" onclick="addStaff()">Add card</button>
+      </div>
+      <p class="muted" id="lastCard" style="margin:10px 0 0">Tip: tap a new card on the kiosk reader, then come back here — it will appear for one-click adding.</p>
+    </div>
+    <table><thead><tr><th>Name</th><th>Card</th><th></th></tr></thead><tbody id="staffRows"></tbody></table>
+  </section>
+
+  <section class="tab" id="t-history">
+    <h2>History</h2>
+    <table><thead><tr><th>When</th><th>Locker</th><th>Event</th><th>Details</th><th>By</th></tr></thead><tbody id="evRows"></tbody></table>
+  </section>
+
+  <section class="tab" id="t-settings">
+    <h2>Settings</h2>
+    <h3 style="margin-top:0">Software updates</h3>
+    <div class="box" id="updBox">Loading…</div>
+    <h3>General</h3>
+    <div class="box" id="setForm"></div>
+    <h3>Email: monthly log</h3>
+    <div class="box">
+      <p class="muted" style="margin-top:0">On the 1st of each month, last month's drop-off and pickup log is emailed as a spreadsheet,
+        with totals and any problems listed in the email. If the Pi is off on the 1st, it sends when it's back on.</p>
+      <div class="form" style="margin-bottom:10px">
+        <label>Monthly email<select data-k="monthly_report_enabled"><option value="1">On</option><option value="0">Off</option></select></label>
+        <label style="flex:1;min-width:280px">Send to (separate several addresses with commas)<input data-k="report_to" style="width:100%"></label>
+      </div>
+      <div class="form" style="margin-bottom:10px">
+        <label>Mail server (SMTP)<input data-k="smtp_host" placeholder="smtp.gmail.com"></label>
+        <label>Port<input data-k="smtp_port" style="width:80px"></label>
+        <label>Security<select data-k="smtp_security"><option value="starttls">STARTTLS (port 587)</option>
+          <option value="ssl">SSL/TLS (port 465)</option><option value="none">None</option></select></label>
+      </div>
+      <div class="form" style="margin-bottom:10px">
+        <label>Username<input data-k="smtp_user" autocomplete="off"></label>
+        <label>Password<input data-k="smtp_password" type="password" autocomplete="new-password"></label>
+        <label>From address (optional)<input data-k="smtp_from" placeholder="same as username"></label>
+      </div>
+      <p class="muted" style="font-size:13px">Gmail: use smtp.gmail.com, port 587, and an <b>App Password</b> (Google Account → Security → App passwords;
+        needs 2-Step Verification), not your normal password. Other providers have similar settings.</p>
+      <div class="acts">
+        <button class="b" onclick="emailAction('test')">Send test email</button>
+        <button class="b" onclick="emailAction('last-month')">Send last month's log now</button>
+        <span class="muted" id="lastReport" style="align-self:center"></span>
+      </div>
+      <p class="muted" style="font-size:13px;margin-bottom:0">Save settings before testing.</p>
+    </div>
+    <button class="b p" onclick="saveSettings()">Save settings</button>
+  </section>
+</main>
+</div>
+
+<div class="modal" id="modal"><div class="in" id="modalIn"></div></div>
+
+<script>
+const LABEL={available:"Available",dropped_off:"Dropped off",ready:"Ready",busy:"In use",attention:"Attention",offline:"Offline"};
+const SIZE={laptop:"Laptop / Tablet / Phone",desktop:"Desktop / All-in-One",oversized:"Oversized"};
+const SETTINGS=[
+  ["business_name","Business name shown on the kiosk"],
+  ["occupied_threshold_g","Weight that counts as 'something inside' (grams)"],
+  ["unlock_pulse_ms","Lock pulse length (milliseconds)"],
+  ["pin_length","Pickup PIN length (digits)"],
+  ["pin_max_attempts","Wrong PINs before the keypad locks"],
+  ["pin_lockout_s","Keypad lockout (seconds)"],
+  ["door_open_timeout_s","Flag a locker if its door stays open this long (seconds)"],
+  ["staff_session_s","Kiosk staff mode idle timeout (seconds)"],
+  ["log_retention_days","Keep the log for this many days"],
+];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let tab="lockers", timer=null;
+
+async function api(path, body, method){
+  const opt={method:method||(body?"POST":"GET"), headers:{}};
+  if (body!==undefined && body!==null){ opt.headers["Content-Type"]="application/json"; opt.body=JSON.stringify(body); }
+  const r=await fetch(path,opt); let d={}; try{d=await r.json();}catch(e){}
+  if (r.status===401 && !path.startsWith("/api/auth")){ showLogin(); throw new Error("Please sign in"); }
+  if (!r.ok) throw new Error(d.error||d.detail||"Request failed");
+  return d;
+}
+function showLogin(){ $("appView").style.display="none"; $("loginView").style.display="block"; clearTimeout(timer); }
+// ------------------------------------------------------------- updates
+let upd=null, updPoll=null;
+async function loadUpdates(force){
+  try { upd = await api(force ? "/api/staff/updates/check" : "/api/staff/updates", force ? {} : undefined); }
+  catch(e){ return; }
+  renderUpdates();
+}
+function renderUpdates(){
+  if (!upd) return;
+  const st = upd.install || {};
+  const running = st.state==="running" || st.state==="starting";
+  const recent = st.ts && (Date.now()/1000 - st.ts < 3600);
+  let status = "";
+  if (running) status = `<p><b>Installing…</b> ${esc(st.message||"")} <span class="muted">(the admin page may disconnect briefly)</span></p>`;
+  else if (recent && st.state==="done") status = `<p style="color:var(--ok)"><b>${esc(st.message)}</b></p>`;
+  else if (recent && (st.state==="failed" || st.state==="rolled_back")) status = `<p style="color:var(--bad)"><b>${esc(st.message)}</b></p>`;
+  const checked = upd.checked_at ? "Last checked "+ago(upd.checked_at) : "Not checked yet";
+  $("updBox").innerHTML = `
+    <div class="form" style="justify-content:space-between">
+      <div><b>Installed version: ${esc(upd.current)}</b><br>
+        <span class="muted">${upd.available ? `Version <b>${esc(upd.latest)}</b> is available` :
+          upd.latest ? "You're up to date" : ""} · ${checked}${upd.error?` · <span style="color:var(--bad)">${esc(upd.error)}</span>`:""}</span></div>
+      <div class="acts" style="margin:0">
+        <button class="b" onclick="loadUpdates(true)" ${running?"disabled":""}>Check for updates</button>
+        ${upd.available ? `<button class="b p" onclick="installUpdate()" ${running?"disabled":""}>Install version ${esc(upd.latest)}</button>` : ""}
+      </div>
+    </div>
+    ${status}
+    ${upd.available && upd.notes ? `<details style="margin-top:8px"><summary>What's new in ${esc(upd.latest)}</summary><pre>${esc(upd.notes)}</pre></details>` : ""}
+    <label class="muted" style="display:flex;gap:8px;align-items:center;margin-top:10px">
+      <input type="checkbox" ${upd.auto_check?"checked":""} onchange="setAutoCheck(this.checked)"> Check for updates automatically once a day</label>
+    <p class="muted" style="font-size:13px;margin-bottom:0">Updates come from <a href="https://github.com/${esc(upd.repo)}/releases" target="_blank">github.com/${esc(upd.repo)}</a>.
+      They're verified before installing, your lockers, logs and settings are kept, and if a new version fails to start the previous one is restored automatically.</p>`;
+  const b=$("updBanner");
+  if (upd.available && !running){ b.style.display="block"; b.innerHTML=`Software update available: <b>version ${esc(upd.latest)}</b> (you have ${esc(upd.current)}). <a href="#" onclick="show('settings');return false">Review and install</a>`; }
+  else if (running){ b.style.display="block"; b.innerHTML=`<b>Installing update…</b> ${esc(st.message||"")}`; }
+  else b.style.display="none";
+  clearTimeout(updPoll);
+  if (running) updPoll=setTimeout(()=>loadUpdates(false), 3000);
+}
+async function installUpdate(){
+  if (!confirm(`Install version ${upd.latest} now?\n\nThe lockers will be unavailable for a minute or two while it installs and restarts. Customer devices stay locked.`)) return;
+  try { await api("/api/staff/updates/install",{}); upd.install={state:"starting",message:"Starting",ts:Date.now()/1000}; renderUpdates(); }
+  catch(e){ alert(e.message); }
+}
+async function setAutoCheck(on){ try{ upd=await api("/api/staff/updates/auto",{enabled:on}); renderUpdates(); }catch(e){ alert(e.message); } }
+
+async function boot(){
+  try { const m=await api("/api/staff/me"); $("me").textContent=m.name;
+    $("loginView").style.display="none"; $("appView").style.display="block"; show(tab); loadUpdates(false); }
+  catch(e){ showLogin(); }
+}
+async function login(){
+  $("lerr").textContent="";
+  try { await api("/api/auth/login",{name:$("lname").value||"admin", password:$("lpw").value}); $("lpw").value=""; boot(); }
+  catch(e){ $("lerr").textContent=e.message; }
+}
+$("lpw").addEventListener("keydown",e=>{ if(e.key==="Enter") login(); });
+async function logout(){ await api("/api/auth/logout",{}).catch(()=>{}); showLogin(); }
+
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.t));
+function show(t){
+  tab=t;
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
+  document.querySelectorAll(".tab").forEach(s=>s.classList.toggle("on",s.id==="t-"+t));
+  refresh();
+}
+async function refresh(){
+  clearTimeout(timer);
+  try {
+    if (tab==="lockers") await loadLockers();
+    if (tab==="activity") await loadActivity();
+    if (tab==="modules") await loadModules();
+    if (tab==="staff") await loadStaff();
+    if (tab==="history") await loadHistory();
+    if (tab==="settings"){ loadUpdates(false); return loadSettings(); }   // no auto-refresh while editing
+  } catch(e){}
+  timer=setTimeout(refresh, (tab==="history"||tab==="activity")?10000:3000);
+}
+function modal(html){ $("modalIn").innerHTML=html; $("modal").classList.add("on"); }
+function closeModal(){ $("modal").classList.remove("on"); }
+const ago=ts=>{ if(!ts) return ""; const d=new Date(ts*1000); return d.toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}); };
+
+// ------------------------------------------------------------- lockers
+let lockers=[];
+async function loadLockers(){
+  const d=await api("/api/staff/lockers"); lockers=d.lockers;
+  $("lockerCards").innerHTML = lockers.length ? lockers.map(l=>{
+    const st=l.online?l.status:"offline";
+    const a=[];
+    if (st==="available") a.push(`<button class="b p" onclick="loadForm(${l.id})">Load device</button>`);
+    if (st==="dropped_off") a.push(`<button class="b p" onclick="flow('retrieve',${l.id})">Open &amp; retrieve</button>`);
+    if (st==="ready") a.push(`<button class="b" onclick="newPin(${l.id})">New PIN</button>`);
+    if (st!=="offline" && st!=="busy") a.push(`<button class="b" onclick="flow('open',${l.id})">Open door</button>`);
+    if (st!=="busy") a.push(`<button class="b" onclick="statusForm(${l.id},'${l.status}')">Set status</button>`);
+    a.push(`<button class="b" onclick="more(${l.id})">More…</button>`);
+    return `<div class="card s-${st}">
+      <div class="hd"><span class="n">${l.id}</span><span class="pill p-${st}">${LABEL[st]||st}</span></div>
+      <div class="muted">${SIZE[l.size]||l.size}${l.enabled?"":" · <b>disabled</b>"}</div>
+      <div class="kv">
+        ${l.ref?`<span>Drop-off ref:</span> ${esc(l.ref)}<br>`:""}
+        ${l.customer_name?`<span>Customer:</span> ${esc(l.customer_name)} ${esc(l.customer_phone||"")}<br>`:""}
+        ${l.ticket?`<span>Ticket:</span> ${esc(l.ticket)}<br>`:""}
+        <span>Door:</span> ${l.door} · <span>Weight:</span> ${l.weight_g==null?"—":Math.round(l.weight_g)+" g"}<br>
+        <span>Updated:</span> ${ago(l.updated_at)}
+      </div>
+      <div class="acts">${a.join("")}</div></div>`;
+  }).join("") : `<p class="muted">No lockers yet. Plug in a locker module and set it up on the Modules tab.</p>`;
+}
+function loadForm(id){
+  modal(`<h2>Load locker ${id}</h2>
+    <p class="muted">The locker opens when you continue. Put the repaired device inside and shut the door; the customer's PIN appears here.</p>
+    <div class="form" style="flex-direction:column;align-items:stretch">
+      <label>Customer name<input id="fname"></label>
+      <label>Phone<input id="fphone"></label>
+      <label>Ticket #<input id="fticket"></label>
+    </div>
+    <div class="acts" style="justify-content:flex-end"><button class="b" onclick="closeModal()">Cancel</button>
+    <button class="b p" onclick="flow('load',${id},{name:$('fname').value,phone:$('fphone').value,ticket:$('fticket').value})">Open locker</button></div>`);
+}
+async function flow(kind,id,body){
+  let f; try{ f=await api(`/api/staff/lockers/${id}/${kind}`, body||{}); }catch(e){ alert(e.message); return; }
+  const title={load:"Loading",retrieve:"Retrieving from",open:"Opening"}[kind]+" locker "+id;
+  const tips={opening:"Unlocking…", settling:"Checking the scale…",
+    open: kind==="load"?"Place the device inside and close the door.":kind==="retrieve"?"Take the device and its form out, then close the door.":"Close the door when finished."};
+  let last="";
+  const poll=async()=>{
+    let s; try{ s=await api("/api/staff/flow/"+f.id); }catch(e){ return; }
+    let h=`<h2>${title}</h2>`;
+    if (s.active && tips[s.stage]) h+=`<p>${tips[s.stage]}</p>`;
+    if (s.stage==="empty") h+=`<p>${esc(s.message)}</p><div class="acts"><button class="b p" onclick="fact('${f.id}','reopen')">Reopen</button><button class="b" onclick="fact('${f.id}','cancel')">Cancel</button></div>`;
+    else if (s.stage==="not_empty") h+=`<p>${esc(s.message)}</p><div class="acts"><button class="b p" onclick="fact('${f.id}','reopen')">Reopen</button><button class="b" onclick="fact('${f.id}','finish')">Leave it</button></div>`;
+    if (!s.active){
+      if (kind==="load" && s.result.pin) h+=`<p>Loaded. Send the customer this PIN:</p><div class="pin">${s.result.pin}</div><p class="muted">Shown only now. You can generate a new PIN later.</p>`;
+      else h+=`<p>${esc(s.message)}</p>`;
+      h+=`<div class="acts" style="justify-content:flex-end"><button class="b p" onclick="closeModal();refresh()">Done</button></div>`;
+    }
+    if (h!==last){ last=h; modal(h); }
+    if (s.active) setTimeout(poll,700);
+  };
+  poll();
+}
+async function fact(id,a){ try{ await api(`/api/staff/flow/${id}/${a}`,{}); }catch(e){ alert(e.message); } }
+async function newPin(id){
+  if (!confirm("Create a new PIN for locker "+id+"? The old PIN will stop working.")) return;
+  try{ const r=await api(`/api/staff/lockers/${id}/pin`,{});
+    modal(`<h2>New PIN · locker ${id}</h2><div class="pin">${r.pin}</div><p class="muted">Send this to the customer.</p>
+      <div class="acts" style="justify-content:flex-end"><button class="b p" onclick="closeModal()">Done</button></div>`);
+  }catch(e){ alert(e.message); }
+}
+function statusForm(id,cur){
+  modal(`<h2>Set status · locker ${id}</h2>
+    <p class="muted">Use this to fix the record after checking a locker in person. "Available" clears the customer details and PIN.</p>
+    <select id="newst">${["available","dropped_off","ready","attention"].map(s=>`<option value="${s}" ${s===cur?"selected":""}>${LABEL[s]}</option>`).join("")}</select>
+    <div class="acts" style="justify-content:flex-end"><button class="b" onclick="closeModal()">Cancel</button>
+    <button class="b p" onclick="setStatus(${id})">Save</button></div>`);
+}
+async function setStatus(id){ try{ await api(`/api/staff/lockers/${id}/status`,{status:$("newst").value}); closeModal(); refresh(); }catch(e){ alert(e.message); } }
+function more(id){
+  const l=lockers.find(x=>x.id===id);
+  modal(`<h2>Locker ${id}</h2>
+    <div class="kv"><span>Module:</span> ${esc(l.uid||"—")} · <span>Firmware:</span> ${esc(l.fw||"—")}</div>
+    <div class="form"><label>Size<select id="esize">${Object.keys(SIZE).map(s=>`<option value="${s}" ${s===l.size?"selected":""}>${SIZE[s]}</option>`).join("")}</select></label>
+      <label>Offered to customers<select id="een"><option value="1" ${l.enabled?"selected":""}>Yes</option><option value="0" ${l.enabled?"":"selected"}>No (disabled)</option></select></label>
+      <button class="b p" onclick="saveLocker(${id})">Save</button></div>
+    <h3>Tools</h3>
+    <div class="acts">
+      <button class="b" onclick="tool(${id},'identify')">Blink module LED</button>
+      <button class="b" onclick="tool(${id},'tare')">Zero the scale (locker must be empty)</button>
+      <button class="b d" onclick="removeLocker(${id})">Remove this locker</button>
+    </div>
+    <div class="acts" style="justify-content:flex-end"><button class="b" onclick="closeModal()">Close</button></div>`);
+}
+async function saveLocker(id){ try{ await api(`/api/staff/lockers/${id}`,{size:$("esize").value, enabled:$("een").value==="1"},"PATCH"); closeModal(); refresh(); }catch(e){ alert(e.message); } }
+async function tool(id,t){ try{ const r=await api(`/api/staff/lockers/${id}/${t}`,{}); alert(r.ok?"Sent.":"Module didn't respond."); }catch(e){ alert(e.message); } }
+async function removeLocker(id){
+  if (!confirm("Remove locker "+id+" from the system? Its module will show up as new if it's still plugged in.")) return;
+  try{ await api(`/api/staff/lockers/${id}`,null,"DELETE"); closeModal(); refresh(); }catch(e){ alert(e.message); }
+}
+
+// ------------------------------------------------------------- activity
+async function loadActivity(){
+  const d=await api("/api/staff/activity?limit=2000&days="+$("actDays").value);
+  const n=k=>d.activity.filter(a=>a.kind===k).length;
+  $("actSummary").innerHTML=`<span><b>${n("dropoff_done")}</b> drop-offs</span><span><b>${n("pickup_done")}</b> pickups</span>
+    <span><b>${n("load_done")}</b> loaded by staff</span><span><b>${n("retrieve_done")}</b> retrieved by staff</span>`;
+  const ok=["dropoff_done","pickup_done","load_done","retrieve_done"];
+  $("actRows").innerHTML=d.activity.map(a=>`<tr${ok.includes(a.kind)?"":' style="background:#fff6e5"'}>
+    <td style="white-space:nowrap">${ago(a.ts)}</td><td>${a.locker_id??""}</td><td>${esc(a.what)}</td>
+    <td>${esc(a.detail)}</td><td>${esc(a.by)}</td></tr>`).join("")
+    || `<tr><td colspan="5" class="muted">Nothing in this period.</td></tr>`;
+}
+
+// ------------------------------------------------------------- modules
+async function loadModules(){
+  const d=await api("/api/staff/modules");
+  $("fwBox").innerHTML = d.firmware
+    ? `Bundled locker firmware: <b>v${esc(d.firmware.version)}</b> (${esc(d.firmware.chip)})`
+    : `<span class="muted">No locker firmware bundled yet. Put <code>locker-merged.bin</code> and <code>manifest.json</code> in the app's <code>firmware/</code> folder to enable flashing.</span>`;
+  const sizeSel=id=>`<select id="${id}">${Object.keys(SIZE).map(s=>`<option value="${s}">${SIZE[s]}</option>`).join("")}</select>`;
+  $("newMods").innerHTML = d.new.length ? d.new.map((m,i)=>`<div class="box"><div class="form">
+      <div><b>${esc(m.uid)}</b><br><span class="muted">${esc(m.port)} · fw ${esc(m.fw)} · door ${m.door}</span></div>
+      <label>Locker number<input id="aid${i}" type="number" min="1" value="${d.next_locker_id+i}" style="width:90px"></label>
+      <label>Size${sizeSel("asz"+i)}</label>
+      <button class="b" onclick="identifyUid('${esc(m.uid)}')">Blink LED</button>
+      <button class="b p" onclick="adopt('${esc(m.uid)}',${i})">Add locker</button></div></div>`).join("") : "None";
+  const job=p=>{ const j=d.jobs[p]; if(!j) return ""; return `<div class="muted">Flash ${j.state}${j.state==="running"?"… (about a minute)":""}</div>${j.state==="failed"?`<pre>${esc(j.log)}</pre>`:""}`; };
+  $("unknownMods").innerHTML = d.unknown.length ? d.unknown.map(u=>`<div class="box"><div class="form">
+      <div><b>${esc(u.port)}</b><br><span class="muted">${esc(u.description)} ${esc(u.serial_number)}</span></div>
+      <button class="b p" ${d.firmware?"":"disabled"} onclick="flashPort('${esc(u.port)}')">Install locker firmware</button></div>${job(u.port)}</div>`).join("") : "None";
+  $("oldMods").innerHTML = d.outdated.length ? d.outdated.map(m=>`<div class="box"><div class="form">
+      <div><b>${esc(m.uid)}</b><br><span class="muted">${esc(m.port)} · fw ${esc(m.fw)}</span></div>
+      <button class="b" onclick="flashPort('${esc(m.port)}')">Update to v${esc(d.firmware.version)}</button></div>${job(m.port)}</div>`).join("") : "None";
+}
+async function adopt(uid,i){
+  try{ await api("/api/staff/modules/adopt",{uid, locker_id:+$("aid"+i).value, size:$("asz"+i).value}); refresh(); }catch(e){ alert(e.message); }
+}
+async function identifyUid(uid){ try{ const r=await api("/api/staff/modules/identify",{uid}); alert(r.ok?"The module's LED is blinking.":"Module didn't respond."); }catch(e){ alert(e.message); } }
+async function flashPort(port){
+  if (!confirm(`Install locker firmware on the device at ${port}?\n\nOnly do this for a locker module. Anything else on that port will be erased.\nIf the locker holds a customer's device, its lock stays closed during the update.`)) return;
+  try{ await api("/api/staff/modules/flash",{port}); refresh(); }catch(e){ alert(e.message); }
+}
+
+// --------------------------------------------------------------- staff
+async function loadStaff(){
+  const d=await api("/api/staff/staff");
+  $("staffRows").innerHTML = d.staff.length ? d.staff.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.card_id)}</td>
+    <td style="text-align:right"><button class="b d" onclick="delStaff(${s.id},'${esc(s.name)}')">Remove</button></td></tr>`).join("")
+    : `<tr><td colspan="3" class="muted">No staff cards yet.</td></tr>`;
+  if (d.last_unknown_card) $("lastCard").innerHTML=`Last unrecognized card tapped at the kiosk: <b>${esc(d.last_unknown_card.card_id)}</b> (${ago(d.last_unknown_card.ts)}) <button class="b" onclick="$('scard').value='${esc(d.last_unknown_card.card_id)}'">Use this card</button>`;
+}
+async function addStaff(){ try{ await api("/api/staff/staff",{name:$("sname").value, card_id:$("scard").value}); $("sname").value=$("scard").value=""; refresh(); }catch(e){ alert(e.message); } }
+async function delStaff(id,name){ if(!confirm("Remove "+name+"'s card?")) return; try{ await api("/api/staff/staff/"+id,null,"DELETE"); refresh(); }catch(e){ alert(e.message); } }
+
+// ------------------------------------------------------- history/settings
+async function loadHistory(){
+  const d=await api("/api/staff/events?limit=300");
+  $("evRows").innerHTML=d.events.map(e=>`<tr><td style="white-space:nowrap">${ago(e.ts)}</td><td>${e.locker_id??""}</td>
+    <td>${esc(e.kind.replace(/_/g," "))}</td><td>${esc(e.detail)}</td><td>${esc(e.actor)}</td></tr>`).join("");
+}
+async function loadSettings(){
+  const s=await api("/api/staff/settings");
+  $("setForm").innerHTML=SETTINGS.map(([k,l])=>`<div class="form" style="margin-bottom:10px"><label style="min-width:380px">${l}
+    <input data-k="${k}" value="${esc(s[k])}"></label></div>`).join("");
+  document.querySelectorAll("#t-settings [data-k]").forEach(el=>{ if (s[el.dataset.k]!==undefined) el.value=s[el.dataset.k]; });
+  $("lastReport").textContent = s.last_report_month ? "Last monthly log covered: "+s.last_report_month : "";
+}
+async function emailAction(which){
+  const btns=document.querySelectorAll("#t-settings .acts button"); btns.forEach(b=>b.disabled=true);
+  try{ await api("/api/staff/email/"+which,{}); alert(which==="test"?"Test email sent. Check the inbox (and spam folder).":"Last month's log was emailed."); }
+  catch(e){ alert(e.message); }
+  btns.forEach(b=>b.disabled=false); loadSettings();
+}
+async function saveSettings(){
+  const body={}; document.querySelectorAll("#t-settings [data-k]").forEach(i=>body[i.dataset.k]=i.value);
+  try{ await api("/api/staff/settings",body); alert("Saved."); }catch(e){ alert(e.message); }
+}
+$("modal").addEventListener("click",e=>{ if(e.target.id==="modal") closeModal(); });
+boot();
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+[Unit]
+Description=Start the locker touchscreen once the app is up
+After=smartlocker.service snapd.service
+Wants=smartlocker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/smartlocker/scripts/kiosk-start.sh
+
+[Install]
+WantedBy=multi-user.target

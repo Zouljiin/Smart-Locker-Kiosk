@@ -1,0 +1,25 @@
+// Lets the locker app (user "locker") run only the staff maintenance actions:
+// exit/restart the kiosk screen, reboot, shut down, and start the updater
+// (which only installs the latest verified release from GitHub). Installed by install.sh.
+polkit.addRule(function(action, subject) {
+    if (subject.user != "locker") return polkit.Result.NOT_HANDLED;
+
+    if (action.id == "org.freedesktop.systemd1.manage-units") {
+        var unit = action.lookup("unit");
+        var verb = action.lookup("verb");
+        var kiosk = ["smartlocker-cage.service", "snap.wpe-webkit-mir-kiosk.daemon.service"];
+        if (kiosk.indexOf(unit) >= 0 && ["start", "stop", "restart"].indexOf(verb) >= 0)
+            return polkit.Result.YES;
+        if (unit == "getty@tty1.service" && verb == "start")
+            return polkit.Result.YES;
+        if (unit == "smartlocker-update.service" && verb == "start")
+            return polkit.Result.YES;
+    }
+    if (["org.freedesktop.login1.reboot",
+         "org.freedesktop.login1.reboot-multiple-sessions",
+         "org.freedesktop.login1.power-off",
+         "org.freedesktop.login1.power-off-multiple-sessions"].indexOf(action.id) >= 0)
+        return polkit.Result.YES;
+
+    return polkit.Result.NOT_HANDLED;
+});

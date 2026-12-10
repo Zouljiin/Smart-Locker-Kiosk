@@ -1,0 +1,9 @@
+[Unit]
+Description=Install the latest Smart Locker release from GitHub
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/smartlocker/update.sh
+TimeoutStartSec=30min
