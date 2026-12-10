@@ -66,19 +66,19 @@ def root():
 
 @app.get("/kiosk")
 def kiosk_page():
-    return FileResponse(STATIC / "kiosk.html")
+    return FileResponse(STATIC / "kiosk.html", headers={"Cache-Control": "no-cache, must-revalidate"})
 
 
 @app.get("/admin")
 def admin_page():
-    return FileResponse(STATIC / "admin.html")
+    return FileResponse(STATIC / "admin.html", headers={"Cache-Control": "no-cache, must-revalidate"})
 
 
 @app.get("/sim")
 def sim_page():
     if not config.SIMULATE:
         raise HTTPException(404)
-    return FileResponse(STATIC / "sim.html")
+    return FileResponse(STATIC / "sim.html", headers={"Cache-Control": "no-cache, must-revalidate"})
 
 
 # ------------------------------------------------------------- kiosk API

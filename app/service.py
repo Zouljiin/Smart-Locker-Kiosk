@@ -133,7 +133,7 @@ class Service:
                     "proto": m["proto"] if m else r["module_proto"],
                     "customer_name": r["customer_name"], "customer_phone": r["customer_phone"],
                     "ticket": r["ticket"], "ref": r["ref"], "has_pin": bool(r["pin_hash"]),
-                    "note": r["note"] if r["status"] == "attention" else None,
+                    "note": r["note"],
                     "pin": self._open_pin(r["pin_enc"], r["id"]) if r["status"] == "ready" else None,
                     "updated_at": r["updated_at"],
                     "flow": next((f.public() for f in self.flows.values()
@@ -335,7 +335,8 @@ class Service:
             elif action == "finish" and f.stage == "not_empty":
                 # Something is still inside; leave the locker in its prior state.
                 back = {"retrieve": "dropped_off"}.get(f.kind, "attention")
-                self._finish(f, "done", back, "Closed with an item still inside.")
+                self._finish(f, "done", back, "Closed with an item still inside.",
+                             note="Door closed with something still inside")
             else:
                 raise LockerError("That action isn't available right now", "invalid")
         db.log(f"flow_{action}", f.locker_id, f.kind, actor)
@@ -469,7 +470,11 @@ class Service:
                 self.bus.tare(uid)
         elif f.kind == "pickup":
             if occupied:
-                self._finish(f, "done", "attention", "Picked up, but something is still inside.")
+                # Not reset until the scale reads empty: stays Pickup and the
+                # customer's PIN still opens it, in case they left something.
+                self._finish(f, "done", "ready", "Picked up, but something is still inside.",
+                             note="Door closed with something still inside after pickup. "
+                                  "The customer's PIN still opens it.")
                 db.log("pickup_not_empty", f.locker_id, desc, f.actor)
             else:
                 self._finish(f, "done", "available", "Picked up.", clear=True)
@@ -501,8 +506,10 @@ class Service:
 
     def _finish(self, f, stage, status, message, clear=False, note=None):
         f.stage, f.message, f.finished_at = stage, message, time.time()
-        # staff-facing reason for Attention; cleared for any other status
-        note = (note or message) if status == "attention" else None
+        # staff-facing note: the reason for Attention, or an explicit note for
+        # another status; cleared otherwise
+        if note is None:
+            note = message if status == "attention" else None
         with db.tx() as c:
             if clear:
                 c.execute("UPDATE lockers SET status=?, note=?, customer_name=NULL, customer_phone=NULL, "

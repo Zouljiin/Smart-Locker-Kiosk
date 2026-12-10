@@ -410,12 +410,12 @@ async function loadLockers(){
       <div class="kv">
         <span>Door:</span> ${l.door} · <span>Weight:</span> ${l.weight_g==null?"—":Math.round(l.weight_g)+" g"}<br>
         <span>Updated:</span> ${ago(l.updated_at)}
-        ${l.note?`<br><span style="color:var(--bad)"><b>Why:</b> ${esc(l.note)}</span>`:""}
+        ${l.note?`<br><span style="color:${l.status==="attention"?"var(--bad)":"#9a6700"}"><b>${l.status==="attention"?"Why":"Note"}:</b> ${esc(l.note)}</span>`:""}
         ${l.ref?`<br><span>Drop-off ref:</span> ${esc(l.ref)}`:""}
         ${l.customer_name?`<br><span>Customer:</span> ${esc(l.customer_name)} ${esc(l.customer_phone||"")}`:""}
         ${l.ticket?`<br><span>Ticket:</span> ${esc(l.ticket)}`:""}
         ${l.status==="ready" ? (l.pin ? `<br><span>PIN:</span> <b style="font-size:17px;letter-spacing:2px">${esc(l.pin)}</b>`
-          : (l.has_pin ? `<br><span>PIN:</span> <span class="muted">not viewable (created before this feature). Use New PIN to get one you can see.</span>` : "")) : ""}
+          : `<br><span>PIN:</span> <span class="muted">${l.has_pin ? "not viewable (created before v0.1.5)" : "none set"}. Use <b>New PIN</b> to create one.</span>`) : ""}
       </div>
       <div class="cardacts"><div class="acts">${fixed.join("")}</div><div class="acts">${a.length?a.join(""):'<button class="b ghost" tabindex="-1" aria-hidden="true">&nbsp;</button>'}</div></div></div>`;
   }).join("") : `<p class="muted">No lockers yet. Plug in a locker module and set it up on the Modules tab.</p>`;

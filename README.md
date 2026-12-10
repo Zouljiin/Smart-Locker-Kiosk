@@ -39,6 +39,7 @@ under Raspberry Pi OS (Ubuntu Server also works).
 - **Lockers recognized by chip ID**, so it doesn't matter which USB port they're in
 - **Item detection by weight** (load cells): sees anything from a phone to a 50+ lb PC
 - **Door switch monitoring**, which flags doors left open, empty drop-offs, and items left behind
+- **No reset until empty:** a locker is never freed until its scale reads empty; if something is left after pickup, it stays assigned and the customer's PIN still opens it
 - **Fail-secure locks:** devices stay locked through a power cut, and lockers in use are flagged on restart
 
 **Security**

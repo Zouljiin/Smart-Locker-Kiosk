@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.8
+
+- A locker isn't reset until its scale reads empty: if a customer closes the door with something still inside after pickup, it stays Pickup with the same PIN (so they can come back for it) and the card shows a note
+- Pickup cards say "PIN: none set" (or "not viewable" for PINs from before v0.1.5) with a pointer to New PIN, instead of showing nothing
+- Browsers always load the latest web console and kiosk pages after an update (no stale cached copy)
+
 ## 0.1.7
 
 - Locker details are in a fixed order on every card: Door · Weight and Updated always come first, in the same place; status-specific lines (Why, Drop-off ref, Customer, Ticket, PIN) follow below. Same order in kiosk staff mode.

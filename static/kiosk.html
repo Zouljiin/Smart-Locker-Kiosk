@@ -530,7 +530,7 @@ function lockerSheet(l){
   // Lines every locker has come first, in a fixed order; status-specific lines follow.
   let info = `<div class="kv"><span>Size:</span> ${SIZE_SHORT[l.size]} &nbsp; <span>Status:</span> ${LABEL[st]}<br>`;
   info += `<span>Door:</span> ${l.door} &nbsp; <span>Weight:</span> ${l.weight_g==null?"—":Math.round(l.weight_g)+" g"}<br>`;
-  if (l.note) info += `<span style="color:#ff8a80">Why:</span> ${esc(l.note)}<br>`;
+  if (l.note) info += `<span style="color:${l.status==="attention"?"#ff8a80":"#ffb74d"}">${l.status==="attention"?"Why":"Note"}:</span> ${esc(l.note)}<br>`;
   if (l.ref) info += `<span>Drop-off ref:</span> ${esc(l.ref)}<br>`;
   if (l.customer_name) info += `<span>Customer:</span> ${esc(l.customer_name)} ${esc(l.customer_phone||"")}<br>`;
   if (l.ticket) info += `<span>Ticket:</span> ${esc(l.ticket)}<br>`;
