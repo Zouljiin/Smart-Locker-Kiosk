@@ -2,16 +2,64 @@
 
 Self-service drop-off and pickup lockers for repair shops (computers, phones, printers and other devices).
 Customers drop devices off and pick up finished repairs with a PIN, any time, without staff at the counter.
-This is the host software. It runs on a
-Raspberry Pi (3B or newer) with the official 7" touchscreen, under Raspberry Pi OS
-(Ubuntu Server also works), and has three parts:
+This is the host software. It runs on a Raspberry Pi (3B or newer) with the official 7" touchscreen,
+under Raspberry Pi OS (Ubuntu Server also works).
 
-- **Touchscreen kiosk** (`/kiosk`)
-  - **Pickup:** the customer enters the PIN you texted or emailed them.
-  - **Drop-off:** the customer picks a device type, reads the instructions, and the first free locker of that size opens. They can switch lockers if the device doesn't fit.
-  - **Staff mode:** staff tap an RFID card to load repaired devices, retrieve drop-offs, open any locker, and generate PINs.
-- **Web admin** (`/admin`): use it from any PC or phone on the shop network. It has the same staff controls, plus module setup, firmware, staff cards, history, and settings.
-- **Locker modules:** one ESP32 per locker, plugged into a USB hub. They're detected automatically. You set up a new module with one click, and a blank board gets firmware from the Pi. See `PROTOCOL.md`.
+## Features
+
+**For customers (touchscreen kiosk)**
+- **Pickup by PIN:** enter the PIN the shop sent by text or email, and the right locker opens
+- **Drop-off by device type:** Laptop / Tablet / Phone, Desktop / All-in-One, or Oversized (gaming PC, printer, etc.)
+- **Instructions before the locker opens**, with a confirm button:
+  - leave the drop-off form inside, or the shop can't tell whose device it is
+  - what to leave: laptop charger only; computer only for desktops; an AIO's power brick but not a standard cord
+  - no dongles or accessories, with a short explanation and picture of what a dongle is
+- **Switch lockers** if the device doesn't fit
+- **Full lockers:** if every locker of a size is taken, the kiosk offers the next size up
+- **Large touch targets** sized for the 800×480 screen, and the kiosk returns to the start screen when idle
+
+**For staff (RFID card at the kiosk)**
+- **Load a repaired device:** the locker opens, and a PIN for the customer is generated when the door closes
+- **Retrieve drop-offs, open any locker, and generate new PINs**
+- **Log:** drop-offs and pickups from the last 30 days, with problems highlighted
+- **Maintenance:** exit kiosk, restart kiosk, reboot, shut down
+
+**Web admin (any PC or phone on the shop network)**
+- **Live locker status:** available, dropped off, ready for pickup, needs attention, offline, needs firmware
+- **Locker actions:** load, retrieve, open, new PIN, set status, zero the scale, enable or disable, resize
+- **Drop-offs & pickups log** for up to a year, with totals and a CSV download
+- **Monthly email:** last month's log goes out on the 1st as a spreadsheet; the log is kept for 90 days
+- **Staff RFID cards:** add one by tapping it on the kiosk
+- **Locker modules:** auto-detect, one-click setup, blink an LED to identify, flash or update firmware
+- **Settings:** business name, PIN length and lockout, weight threshold, timeouts, email
+- **History** of every action and who did it
+
+**Lockers and hardware**
+- **One ESP32 per locker** on a USB hub; adding a locker means plugging it in
+- **Lockers recognized by chip ID**, so it doesn't matter which USB port they're in
+- **Item detection by weight** (load cells): sees anything from a phone to a 50+ lb PC
+- **Door switch monitoring**, which flags doors left open, empty drop-offs, and items left behind
+- **Fail-secure locks:** devices stay locked through a power cut, and lockers in use are flagged on restart
+
+**Security**
+- **Customer actions work only at the touchscreen:** nobody on the network can open a locker or guess PINs
+- **PIN protection:** PINs are stored hashed and shown only once; the keypad locks after repeated wrong PINs
+- **Staff access:** password for the admin page, RFID for staff mode
+- **Limited permissions:** the app runs as its own unprivileged user and can do only what it needs on the system
+
+**Updates**
+- **Kiosk updates from GitHub Releases:** a daily check plus a **Check for updates** button; installs only when you click
+- **Safe installs:** downloads are verified before installing, data is kept, and the previous version is restored automatically if the new one fails
+- **Locker firmware is never updated automatically.** The update notice says which lockers need new firmware and warns about **breaking changes** that take lockers out of service until they're updated.
+
+**For testing and development**
+- **Simulator mode:** 5 virtual lockers you can open, close, and load from a browser, with no hardware needed
+
+## How it fits together
+
+- **Touchscreen kiosk** (`/kiosk`): customers and staff use it at the lockers.
+- **Web admin** (`/admin`): staff use it from any device on the shop network.
+- **Locker modules:** one ESP32 per locker drives the lock and reads the door switch and scale. They connect over USB. See `PROTOCOL.md`.
 
 **License:** GPL-3.0 (see `LICENSE`). You're free to use, change and share it. If you distribute a
 modified version, you must share its source under the same license.
