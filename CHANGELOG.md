@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.7
+
+- Locker details are in a fixed order on every card: Door · Weight and Updated always come first, in the same place; status-specific lines (Why, Drop-off ref, Customer, Ticket, PIN) follow below. Same order in kiosk staff mode.
+
 ## 0.1.6
 
 - Locker cards in the web console have a fixed first row (Open door · Set status · More…) that never moves; buttons that can't be used are greyed out. The status-specific action (Load device, Open & retrieve, New PIN, Update firmware) sits on its own row below, and buttons line up across all cards.

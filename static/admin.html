@@ -407,15 +407,15 @@ async function loadLockers(){
     return `<div class="card s-${st}">
       <div class="hd"><span class="n">${l.id}</span><span>${l.needs_firmware?'<span class="pill p-attention">Needs firmware update</span> ':""}<span class="pill p-${st}">${LABEL[st]||st}</span></span></div>
       <div class="muted">${SIZE[l.size]||l.size}${l.enabled?"":" · <b>disabled</b>"}</div>
-      ${l.note?`<div style="color:var(--bad);font-size:14px;margin-top:6px"><b>Why:</b> ${esc(l.note)}</div>`:""}
       <div class="kv">
-        ${l.ref?`<span>Drop-off ref:</span> ${esc(l.ref)}<br>`:""}
-        ${l.customer_name?`<span>Customer:</span> ${esc(l.customer_name)} ${esc(l.customer_phone||"")}<br>`:""}
-        ${l.ticket?`<span>Ticket:</span> ${esc(l.ticket)}<br>`:""}
-        ${st==="ready"||l.status==="ready" ? (l.pin ? `<span>PIN:</span> <b style="font-size:17px;letter-spacing:2px">${esc(l.pin)}</b><br>`
-          : (l.has_pin ? `<span>PIN:</span> <span class="muted">not viewable (created before this feature). Use New PIN to get one you can see.</span><br>` : "")) : ""}
         <span>Door:</span> ${l.door} · <span>Weight:</span> ${l.weight_g==null?"—":Math.round(l.weight_g)+" g"}<br>
         <span>Updated:</span> ${ago(l.updated_at)}
+        ${l.note?`<br><span style="color:var(--bad)"><b>Why:</b> ${esc(l.note)}</span>`:""}
+        ${l.ref?`<br><span>Drop-off ref:</span> ${esc(l.ref)}`:""}
+        ${l.customer_name?`<br><span>Customer:</span> ${esc(l.customer_name)} ${esc(l.customer_phone||"")}`:""}
+        ${l.ticket?`<br><span>Ticket:</span> ${esc(l.ticket)}`:""}
+        ${l.status==="ready" ? (l.pin ? `<br><span>PIN:</span> <b style="font-size:17px;letter-spacing:2px">${esc(l.pin)}</b>`
+          : (l.has_pin ? `<br><span>PIN:</span> <span class="muted">not viewable (created before this feature). Use New PIN to get one you can see.</span>` : "")) : ""}
       </div>
       <div class="cardacts"><div class="acts">${fixed.join("")}</div><div class="acts">${a.length?a.join(""):'<button class="b ghost" tabindex="-1" aria-hidden="true">&nbsp;</button>'}</div></div></div>`;
   }).join("") : `<p class="muted">No lockers yet. Plug in a locker module and set it up on the Modules tab.</p>`;
