@@ -192,6 +192,7 @@ else
   DEBIAN_FRONTEND=noninteractive apt-get install -y chromium || \
     DEBIAN_FRONTEND=noninteractive apt-get install -y chromium-browser
   CHROMIUM="$(command -v chromium || command -v chromium-browser)"
+  python3 "$APP_DIR/scripts/make-blank-cursor.py" /usr/share/icons/smartlocker-blank >/dev/null
   id kiosk &>/dev/null || useradd --create-home --shell /usr/sbin/nologin kiosk
   usermod -aG video,render,input kiosk
   sed "s#@CHROMIUM@#$CHROMIUM#; s#@URL@#$KIOSK_URL#" "$APP_DIR/systemd/smartlocker-cage.service" \
@@ -201,7 +202,11 @@ else
   systemctl set-default multi-user.target
   systemctl disable getty@tty1.service 2>/dev/null || true
   systemctl enable smartlocker-cage.service
-  NEED_REBOOT=1
+  if systemctl is-active --quiet smartlocker-cage.service; then
+    systemctl restart smartlocker-cage.service    # apply new kiosk settings now
+  else
+    NEED_REBOOT=1
+  fi
 fi
 
 say "Allowing staff maintenance actions (exit kiosk, reboot, shut down)"

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.3
+
+- Kiosk: no mouse pointer on the touchscreen (invisible cursor theme, and taps never reveal it)
+- Faster on a Pi 3B: one shared database connection, settings kept in memory, no background database work when no locker is in use
+- Kiosk browser tuned for low-memory Pis (GPU drawing, fewer background processes); updates apply it without a reboot
+- Taps respond immediately (no double-tap delay)
+
 ## 0.1.2
 
 - Installer only asks for a network name if the Pi still has a factory default name (like `raspberrypi`), and checks it against hostname rules

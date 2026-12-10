@@ -45,27 +45,34 @@ CREATE INDEX IF NOT EXISTS idx_events_ts ON events(ts);
 """
 
 
-def _connect():
-    conn = sqlite3.connect(config.DB_PATH, timeout=10)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("PRAGMA foreign_keys=ON")
-    return conn
+_conn = None
+_settings = None   # in-memory copy of the settings table
+
+
+def _connection():
+    """One shared connection (opened once) instead of one per query: much
+    lighter on a Pi 3B's CPU and SD card."""
+    global _conn
+    if _conn is None:
+        _conn = sqlite3.connect(config.DB_PATH, timeout=10, check_same_thread=False)
+        _conn.row_factory = sqlite3.Row
+        _conn.execute("PRAGMA journal_mode=WAL")
+        _conn.execute("PRAGMA synchronous=NORMAL")
+        _conn.execute("PRAGMA foreign_keys=ON")
+    return _conn
 
 
 @contextmanager
 def tx():
     """Serialized transaction; commits on success, rolls back on error."""
     with _lock:
-        conn = _connect()
+        conn = _connection()
         try:
             yield conn
             conn.commit()
         except Exception:
             conn.rollback()
             raise
-        finally:
-            conn.close()
 
 
 def init():
@@ -90,10 +97,24 @@ def init():
             c.execute("INSERT OR IGNORE INTO settings(key, value) VALUES (?, ?)", (k, v))
 
 
-def get_setting(key):
+_settings_version = None
+
+
+def _fresh_settings():
+    """Settings from memory, reloaded if anything (including another program,
+    e.g. `smartlocker set-password`) has changed the database since."""
+    global _settings, _settings_version
     with tx() as c:
-        row = c.execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
-    return row["value"] if row else config.DEFAULT_SETTINGS.get(key)
+        version = c.execute("PRAGMA data_version").fetchone()[0]
+        if _settings is None or version != _settings_version:
+            _settings = {r["key"]: r["value"] for r in c.execute("SELECT key, value FROM settings")}
+            _settings_version = version
+    return _settings
+
+
+def get_setting(key):
+    with _lock:
+        return _fresh_settings().get(key, config.DEFAULT_SETTINGS.get(key))
 
 
 def get_int(key):
@@ -101,14 +122,16 @@ def get_int(key):
 
 
 def all_settings():
-    with tx() as c:
-        return {r["key"]: r["value"] for r in c.execute("SELECT key, value FROM settings")}
+    with _lock:
+        return dict(_fresh_settings())
 
 
 def set_setting(key, value):
     with tx() as c:
         c.execute("INSERT INTO settings(key, value) VALUES (?, ?) "
                   "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (key, str(value)))
+        if _settings is not None:
+            _settings[key] = str(value)
 
 
 def log(kind, locker_id=None, detail="", actor="system"):

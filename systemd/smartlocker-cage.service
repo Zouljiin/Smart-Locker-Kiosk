@@ -18,9 +18,17 @@ StandardError=journal
 Environment=XDG_SESSION_TYPE=wayland
 # don't show a "can't connect" page while the app is still starting
 ExecStartPre=/bin/sh -c 'for i in $(seq 1 120); do curl -fs http://localhost:8000/api/kiosk/info >/dev/null && exit 0; sleep 1; done; exit 0'
+# No pointer drawn: a transparent cursor theme (installed by install.sh)
+Environment=XCURSOR_THEME=smartlocker-blank
+Environment=XCURSOR_SIZE=1
+# Flags tuned for a Pi 3B (1 GB RAM): GPU drawing, fewer background processes and services.
 ExecStart=/usr/bin/cage -s -- @CHROMIUM@ --kiosk --ozone-platform=wayland --noerrdialogs --disable-infobars \
-  --incognito --password-store=basic --no-first-run --disable-translate --disable-features=Translate,TouchpadOverscrollHistoryNavigation \
-  --overscroll-history-navigation=0 --disable-pinch --check-for-update-interval=31536000 --disk-cache-dir=/tmp/kiosk-cache @URL@
+  --incognito --password-store=basic --no-first-run --disable-translate \
+  --disable-features=Translate,TouchpadOverscrollHistoryNavigation,MediaRouter,OptimizationHints \
+  --overscroll-history-navigation=0 --disable-pinch --check-for-update-interval=31536000 --disk-cache-dir=/tmp/kiosk-cache \
+  --ignore-gpu-blocklist --enable-gpu-rasterization --disable-smooth-scrolling \
+  --renderer-process-limit=1 --disable-background-networking --disable-component-update --disable-sync \
+  --disable-default-apps --disable-extensions --no-default-browser-check @URL@
 Restart=always
 RestartSec=3
 

@@ -10,7 +10,8 @@
     --text:#f3f5f8; --muted:#9aa6b6; --accent:#e53935; --accent2:#ff5a52;
     --ok:#2e9e5b; --warn:#f2a900; --info:#3d7bd9;
   }
-  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none}
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; touch-action:manipulation}
+  body:not(.mouse) *{cursor:none !important}
   html,body{margin:0; height:100%; background:var(--bg); color:var(--text);
     font-family:"Ubuntu","Segoe UI",Roboto,Helvetica,Arial,sans-serif; overflow:hidden; cursor:none}
   body.mouse{cursor:default}
@@ -320,7 +321,9 @@ function bumpIdle(){
   if (secs) idleTimer = setTimeout(()=>go("home"), secs*1000);
 }
 document.addEventListener("pointerdown", bumpIdle, true);
-document.addEventListener("mousemove", e=>{ if (e.movementX||e.movementY) document.body.classList.add("mouse"); });
+// Show the pointer only for a real mouse; taps on the touchscreen never reveal it.
+document.addEventListener("pointermove", e=>{ if (e.pointerType==="mouse" && (e.movementX||e.movementY)) document.body.classList.add("mouse"); });
+document.addEventListener("pointerdown", e=>{ if (e.pointerType!=="mouse") document.body.classList.remove("mouse"); }, true);
 
 async function refreshInfo(){
   try { info = await api("/api/kiosk/info"); $("brand").textContent = info.business_name || "";

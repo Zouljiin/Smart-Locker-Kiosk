@@ -359,6 +359,8 @@ class Service:
             time.sleep(0.25)
 
     def _tick(self):
+        if not self.flows:
+            return          # nothing in progress: don't touch the database
         now = time.time()
         threshold = db.get_int("occupied_threshold_g")
         with self.lock:
