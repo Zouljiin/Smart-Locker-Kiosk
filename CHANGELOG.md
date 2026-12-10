@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.9
+
+- "Did you forget something?": if a customer shuts the door within 60 seconds of a pickup with something still inside, the locker pops open again (once) and the kiosk shows the locker number with a reminder to take all their items. Closed later than that, it stays locked as Pickup with the same PIN, so nothing is left standing open.
+
 ## 0.1.8
 
 - A locker isn't reset until its scale reads empty: if a customer closes the door with something still inside after pickup, it stays Pickup with the same PIN (so they can come back for it) and the card shows a note

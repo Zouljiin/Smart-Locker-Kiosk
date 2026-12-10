@@ -26,6 +26,7 @@ log = logging.getLogger("service")
 OPEN_WAIT_S = 8        # time for the door to pop after an unlock pulse
 SETTLE_S = 2.0         # let the scale settle after the door closes
 FLOW_KEEP_S = 300      # finished flows are kept this long for the UI to read
+REOPEN_WINDOW_S = 60   # pickup: auto-reopen only if the door was shut this soon after opening
 KIND_LABEL = {"dropoff": "a drop-off", "pickup": "a pickup", "load": "staff loading",
               "retrieve": "staff retrieval", "open": "a staff opening", "release": "a locker switch"}
 DEMO_WEIGHT_G = {"laptop": 2200, "desktop": 9000, "oversized": 15000}
@@ -469,6 +470,17 @@ class Service:
                 self._finish(f, "done", "available", "Released.", clear=True)
                 self.bus.tare(uid)
         elif f.kind == "pickup":
+            if occupied and not f.result.get("reopened") and \
+                    f.door_closed_at - f.door_opened_at <= REOPEN_WINDOW_S:
+                # Closed right away with something still inside: the customer is
+                # almost certainly still here, so pop the door open again (once).
+                f.result["reopened"] = True
+                f.stage, f.message = "opening", "Something is still inside. The locker has reopened."
+                f.retries = 0
+                f.door_opened_at = f.door_closed_at = 0
+                self._unlock(f)
+                db.log("pickup_reopened", f.locker_id, desc, f.actor)
+                return
             if occupied:
                 # Not reset until the scale reads empty: stays Pickup and the
                 # customer's PIN still opens it, in case they left something.

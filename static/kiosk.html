@@ -176,6 +176,18 @@
   </div>
 </section>
 
+<!-- FORGOT SOMETHING (pickup closed with an item still inside) ------>
+<section class="screen" id="forgot">
+  <div class="center">
+    <div class="check" style="background:var(--warn);color:#1b1b1b">!</div>
+    <h1>Did you forget something?</h1>
+    <div class="badge">Something is still in your locker, so we've opened it again</div>
+    <div class="lockno" id="forgotNo"></div>
+    <div class="sub">Please take <b>all</b> your items, then close the door.</div>
+    <div class="row"><button class="primary" onclick="go('home')">Done</button></div>
+  </div>
+</section>
+
 <!-- DEVICE TYPE ------------------------------------------------------>
 <section class="screen" id="types">
   <div class="top"><button class="back" id="typesBack" onclick="go('home')">‹ Back</button><div class="clock"></div></div>
@@ -372,6 +384,7 @@ async function submitPin(){
     $("pickupMsg").textContent = "Please take your device and close the door.";
     go("pickupDone", {homeAfter:20});
     watchOpen(f, "pickupMsg");
+    watchPickup(f);
   } catch(e){
     state.pin=""; renderPin(); $("pinErr").textContent = e.message;
   }
@@ -390,6 +403,25 @@ async function watchOpen(f, msgId){
       }
       if (s.stage!=="opening") return;
     } catch(e){ return; }
+  }
+}
+
+// If the customer shuts the door with something still inside, the locker
+// pops open again once; tell them, wherever the kiosk is by then.
+async function watchPickup(f){
+  const until = Date.now() + 90000;
+  while (Date.now() < until){
+    await new Promise(r=>setTimeout(r,1000));
+    let s; try { s = await api("/api/kiosk/flow/"+f.id); } catch(e){ return; }
+    if (s.result && s.result.reopened){
+      if (state.screen==="home" || state.screen==="pickupDone" || state.screen==="message"){
+        state.flow = f;
+        $("forgotNo").textContent = f.locker_id;
+        go("forgot", {homeAfter:60});
+      }
+      return;
+    }
+    if (!s.active) return;
   }
 }
 
