@@ -211,6 +211,13 @@ class CardReader:
         return None
 
     def start(self):
+        from . import config
+        if config.CARD_READER == "usb":
+            self._set("usb", "USB card reader: it types card numbers into the kiosk, so there's no status to show.")
+            return
+        if config.CARD_READER == "none":
+            self._set("none", "No card reader was chosen. Run the installer again to set one up.")
+            return
         threading.Thread(target=self._loop, daemon=True, name="nfc").start()
 
     def _set(self, state, detail=""):
@@ -219,21 +226,25 @@ class CardReader:
         self.state, self.detail = state, detail
 
     def _candidates(self):
-        """Ways the reader could be connected, serial first."""
+        """Ways the reader could be connected (the installer's choice; both if unset)."""
+        from . import config
+        mode = config.CARD_READER
         seen = set()
-        for port in SERIAL_PORTS:
+        for port in (SERIAL_PORTS if mode in ("serial", "auto") else []):
             real = os.path.realpath(port)
             if os.path.exists(port) and real not in seen:
                 seen.add(real)
                 yield lambda port=port: PN532Serial(port)
-        if os.path.exists(f"/dev/i2c-{BUS}"):
+        if mode in ("i2c", "auto") and os.path.exists(f"/dev/i2c-{BUS}"):
             yield PN532
 
     def _loop(self):
+        from . import config
         while True:
             options = list(self._candidates())
             if not options:
-                self._set("no_bus", "The serial port and I²C are both off. Restart the Pi after updating.")
+                self._set("no_bus", {"serial": "The serial port is off.", "i2c": "I²C is off."}.get(
+                    config.CARD_READER, "The serial port and I²C are both off.") + " Restart the Pi after updating.")
                 self.firmware = self.connection = None
                 time.sleep(10)
                 continue
@@ -257,8 +268,11 @@ class CardReader:
             if denied:
                 self._set("error", "No permission for the serial port or I²C. Restart the Pi after updating.")
             else:
-                self._set("not_found", "No PN532 answered. Serial: both mode switches OFF, reader SDA to Pi pin 10 "
-                                       "and SCL to pin 8 (swap those two if needed). I²C: switch 1 ON, 2 OFF.")
+                self._set("not_found", {
+                    "serial": "No PN532 answered on serial. Check that both mode switches are OFF and the reader's "
+                              "SDA goes to Pi pin 10 and SCL to pin 8 (try swapping those two).",
+                    "i2c": "No PN532 answered on I²C. Check the wiring and that the mode switch is on I²C (1 ON, 2 OFF).",
+                }.get(config.CARD_READER, "No PN532 answered on serial or I²C. Check the wiring and the mode switch."))
             time.sleep(5)
 
     def _poll(self, dev):

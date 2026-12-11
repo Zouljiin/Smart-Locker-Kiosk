@@ -87,7 +87,7 @@ until then the app can be tried with the built-in simulator.
   - no screen at all, using only the web console
 
   The kiosk scales to any resolution, landscape or portrait.
-- **A PN532 NFC module** (13.56 MHz) on the Pi's serial pins for staff cards, or a USB keyboard-style RFID reader. Wiring drawings: [docs/wiring](docs/wiring/README.md).
+- **A PN532 NFC module** (13.56 MHz) on the Pi's I²C or serial pins for staff cards, or a USB keyboard-style RFID reader. Wiring drawings: [docs/wiring](docs/wiring/README.md).
 - **Per locker:** an ESP32 (e.g. D1 mini ESP32), a 12 V electric cabinet latch with a door switch, 4 half-bridge
   load cells with an HX711, and a MOSFET driver.
 - **A powered USB hub** and a 12 V supply for the locks.
@@ -168,6 +168,13 @@ It downloads the latest release, verifies it, and asks a few questions:
   - no screen
 
   It only changes the Pi's display settings when you pick from that list.
+- **Staff card reader:**
+  - PN532 module on the I²C pins
+  - PN532 module on the serial pins: **on a Pi 3 or 4 this turns off Bluetooth** and the serial login console. It warns you and asks before doing it.
+  - USB card reader
+  - none for now
+
+  See the [wiring drawings](docs/wiring/README.md). Running the installer again lets you change it, and choosing anything other than serial turns Bluetooth back on.
 - **Admin password**
 - **Lockers connected yet?** If not, it starts in demo mode
 - **Monthly email** (optional)
@@ -200,8 +207,9 @@ The installer also offers demo mode if your lockers aren't connected yet.
 
 Use either reader:
 
-- **PN532 NFC module** on the Pi's serial pins (recommended) or I²C pins: four jumper wires. See the [wiring drawings](docs/wiring/README.md).
-  The installer sets up the serial port and I²C; restart the Pi once afterwards. **Web console → Staff cards** shows whether the reader was found.
+- **PN532 NFC module** on the Pi's I²C pins or serial pins: four jumper wires. See the [wiring drawings](docs/wiring/README.md).
+  Choose it in the installer, then restart the Pi once. **Web console → Staff cards** shows whether the reader was found.
+  Serial works over longer wires, but on a Pi 3 or 4 it turns off Bluetooth.
 - **USB RFID reader** that acts as a keyboard ("HID keyboard emulation"): just plug it in.
 
 Then add cards in one of two ways:

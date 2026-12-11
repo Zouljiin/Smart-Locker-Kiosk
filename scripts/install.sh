@@ -114,6 +114,38 @@ choose_screen(){
   done
 }
 
+# Staff card reader -> how the Pi's pins are set up
+CARD_READER=$(grep -E '^LOCKER_CARD_READER=' "$ENV_FILE" 2>/dev/null | cut -d= -f2 || true)
+reader_label(){ case "$1" in
+  i2c) echo "PN532 module on the I2C pins" ;; serial) echo "PN532 module on the serial pins" ;;
+  usb) echo "USB card reader" ;; none) echo "none for now" ;; *) echo "not chosen" ;; esac; }
+choose_reader(){
+  echo
+  echo "  Which staff card reader are you using?"
+  echo "    1) PN532 module on the Pi's I2C pins (mode switch: 1 ON, 2 OFF)"
+  echo "    2) PN532 module on the Pi's serial pins (mode switch: both OFF)"
+  echo "    3) USB card reader (types the card number like a keyboard)"
+  echo "    4) None for now"
+  echo "  Wiring drawings: https://github.com/Zouljiin/Smart-Locker-Kiosk/tree/main/docs/wiring"
+  local c
+  while true; do
+    ask c "Choose 1-4" "1"
+    case "$c" in
+      1) CARD_READER=i2c; break ;;
+      2) if [[ "$IS_PI5" != "true" ]]; then
+           printf '    \033[1;33mWarning:\033[0m serial turns off Bluetooth on this Pi. The serial pins need the\n'
+           echo   "    serial port Bluetooth normally uses. It also turns off the serial login console."
+           echo   "    The kiosk doesn't use either. Choosing another reader later turns them back on."
+           ask_yn "Use serial and turn off Bluetooth?" N || continue
+         fi
+         CARD_READER=serial; break ;;
+      3) CARD_READER=usb; break ;;
+      4) CARD_READER=none; break ;;
+      *) echo "    Please type a number from 1 to 4." ;;
+    esac
+  done
+}
+
 EXISTING=0
 if [[ -f "$DATA_DIR/locker.db" ]] && grep -q admin_pw_hash "$DATA_DIR/locker.db" 2>/dev/null; then EXISTING=1; fi
 
@@ -122,6 +154,7 @@ if [[ $UNATTENDED == 0 ]]; then
   printf '\n\033[1mSmart Locker Kiosk setup\033[0m\n'
   if [[ $EXISTING == 1 ]] && ask_yn "It's already installed here. Update it and keep all your settings?" Y; then
     echo "  OK, updating and keeping your settings."
+    [[ -z "$CARD_READER" ]] && choose_reader
   else
     echo "  A few questions, then the install runs on its own (about 10 minutes)."
     echo
@@ -149,6 +182,7 @@ if [[ $UNATTENDED == 0 ]]; then
       echo "  No screen was detected. (It may be off or unplugged, or need a driver.)"
       choose_screen
     fi
+    choose_reader
     echo
     echo "  Choose a password for the web console."
     ask_secret SET_PW "Web console password"
@@ -175,6 +209,7 @@ if [[ $UNATTENDED == 0 ]]; then
     echo "    Business name:  $SET_NAME"
     [[ -n "$SET_HOST" ]] && echo "    Network name:   $SET_HOST"
     echo "    Screen:         $SCREEN_LABEL"
+    echo "    Card reader:    $(reader_label "$CARD_READER")"
     echo "    Lockers:        $([[ $SET_SIM == 1 ]] && echo "demo mode (5 virtual lockers)" || echo "real locker modules")"
     echo "    Monthly email:  $([[ $SET_EMAIL == 1 ]] && echo "to $EMAIL_TO" || echo "set up later")"
     ask_yn "Install now?" Y || { echo "Cancelled. Nothing was changed."; exit 0; }
@@ -205,46 +240,79 @@ say "Creating the 'locker' service user"
 id locker &>/dev/null || useradd --system --home "$DATA_DIR" --shell /usr/sbin/nologin locker
 usermod -aG dialout locker          # access to USB serial (locker modules)
 
-say "Setting up the serial port and I2C for the PN532 staff card reader"
+# Version 0.5.0 set up serial without asking (turning off Bluetooth and the serial
+# console). If that happened and no reader was ever chosen, remember to undo it.
+BOOT=/boot/firmware; [[ -d "$BOOT" ]] || BOOT=/boot
+SERIAL_MARK="$DATA_DIR/serial-reader-changes"
+if [[ -z "$CARD_READER" && -f "$BOOT/config.txt" ]] && \
+   sed -n '/# >>> smartlocker card reader/,/# <<< smartlocker card reader/p' "$BOOT/config.txt" | grep -q 'enable_uart=1'; then
+  mkdir -p "$DATA_DIR"
+  touch "$SERIAL_MARK.bluetooth"
+  [[ -f "$BOOT/cmdline.txt" ]] && ! grep -q 'console=serial0' "$BOOT/cmdline.txt" && echo "console=serial0,115200" > "$SERIAL_MARK.console"
+fi
+# Earlier versions always set up I2C, so that's the choice when none was made.
+[[ "$CARD_READER" =~ ^(i2c|serial|usb|none)$ ]] || CARD_READER=i2c
+say "Card reader: $(reader_label "$CARD_READER")"
 usermod -aG dialout locker
 getent group i2c >/dev/null || groupadd --system i2c
 usermod -aG i2c locker
-echo 'KERNEL=="i2c-[0-9]*", GROUP="i2c", MODE="0660"' > /etc/udev/rules.d/60-smartlocker-i2c.rules
-echo i2c-dev > /etc/modules-load.d/smartlocker-i2c.conf
-BOOT=/boot/firmware; [[ -d "$BOOT" ]] || BOOT=/boot
+mkdir -p "$DATA_DIR"
+READER_LINES=""
+case "$CARD_READER" in
+  i2c) READER_LINES="dtparam=i2c_arm=on" ;;
+  serial)
+    # Pi 5: the header's serial pins are uart0. Older Pis: the header needs the
+    # main UART, which Bluetooth uses, so Bluetooth is turned off.
+    if grep -q "Raspberry Pi 5" /proc/device-tree/model 2>/dev/null; then READER_LINES=$'enable_uart=1\ndtparam=uart0=on'
+    else READER_LINES=$'enable_uart=1\ndtoverlay=disable-bt'; fi ;;
+esac
 if [[ -f "$BOOT/config.txt" ]]; then
-  # Pi 5: the header's serial pins are uart0. Older Pis: give the header the
-  # full UART and turn off Bluetooth (not used by the kiosk), which needs it.
-  if grep -q "Raspberry Pi 5" /proc/device-tree/model 2>/dev/null; then UART_LINE="dtparam=uart0=on"
-  else UART_LINE="dtoverlay=disable-bt"; fi
   BEFORE=$(cat "$BOOT/config.txt")
-  python3 - "$BOOT/config.txt" "$UART_LINE" <<'PY'
+  python3 - "$BOOT/config.txt" "$READER_LINES" <<'PY'
 import re, sys
-path, uart = sys.argv[1], sys.argv[2]
+path, lines = sys.argv[1], sys.argv[2]
 text = open(path).read()
 text = re.sub(r"\n?\[all\]\n# I2C for the PN532 staff card reader \(added by smartlocker\)\ndtparam=i2c_arm=on\n", "\n", text)
 text = re.sub(r"\n?# >>> smartlocker card reader.*?# <<< smartlocker card reader\n", "\n", text, flags=re.S)
 text = text.rstrip("\n") + "\n"
-text += ("\n# >>> smartlocker card reader (managed by the locker installer)\n[all]\n"
-         "dtparam=i2c_arm=on\nenable_uart=1\n" + uart + "\n# <<< smartlocker card reader\n")
+if lines:
+    text += ("\n# >>> smartlocker card reader (managed by the locker installer)\n[all]\n"
+             + lines + "\n# <<< smartlocker card reader\n")
 open(path, "w").write(text)
 PY
   if [[ "$BEFORE" != "$(cat "$BOOT/config.txt")" ]]; then
     printf '%s\n' "$BEFORE" > "$BOOT/config.txt.bak.$(date +%s)"; NEED_REBOOT=1
   fi
 fi
-# The serial pins must not run a login console.
-if [[ -f "$BOOT/cmdline.txt" ]] && grep -qE 'console=(serial0|ttyAMA0|ttyS0)' "$BOOT/cmdline.txt"; then
-  cp -a "$BOOT/cmdline.txt" "$BOOT/cmdline.txt.bak.$(date +%s)"
-  sed -i -E 's/[[:space:]]*console=(serial0|ttyAMA0|ttyS0),[0-9]+//g; s/^[[:space:]]+//' "$BOOT/cmdline.txt"
-  NEED_REBOOT=1
+if [[ "$CARD_READER" == serial ]]; then
+  # The serial pins must not run a login console, and Bluetooth must let go of them.
+  if [[ -f "$BOOT/cmdline.txt" ]] && grep -qE 'console=(serial0|ttyAMA0|ttyS0),[0-9]+' "$BOOT/cmdline.txt"; then
+    grep -oE 'console=(serial0|ttyAMA0|ttyS0),[0-9]+' "$BOOT/cmdline.txt" | head -1 > "$SERIAL_MARK.console"
+    cp -a "$BOOT/cmdline.txt" "$BOOT/cmdline.txt.bak.$(date +%s)"
+    sed -i -E 's/[[:space:]]*console=(serial0|ttyAMA0|ttyS0),[0-9]+//g; s/^[[:space:]]+//' "$BOOT/cmdline.txt"
+    NEED_REBOOT=1
+  fi
+  if systemctl is-enabled hciuart.service >/dev/null 2>&1; then
+    systemctl disable --now hciuart.service >/dev/null 2>&1 || true; touch "$SERIAL_MARK.bluetooth"
+  fi
+else
+  # Not serial (any more): undo what choosing serial turned off.
+  if [[ -f "$SERIAL_MARK.console" && -f "$BOOT/cmdline.txt" ]]; then
+    CONSOLE=$(cat "$SERIAL_MARK.console")
+    grep -q "$CONSOLE" "$BOOT/cmdline.txt" || sed -i "1s/^/$CONSOLE /" "$BOOT/cmdline.txt"
+    rm -f "$SERIAL_MARK.console"; NEED_REBOOT=1
+  fi
+  if [[ -f "$SERIAL_MARK.bluetooth" ]]; then
+    systemctl enable hciuart.service >/dev/null 2>&1 || true; rm -f "$SERIAL_MARK.bluetooth"; NEED_REBOOT=1
+  fi
 fi
-for unit in serial-getty@ttyAMA0 serial-getty@ttyS0 serial-getty@serial0 hciuart; do
-  systemctl disable --now "$unit.service" >/dev/null 2>&1 || true
-done
-command -v dtparam >/dev/null && dtparam i2c_arm=on 2>/dev/null || true
-modprobe i2c-dev 2>/dev/null || true
-udevadm control --reload 2>/dev/null || true; udevadm trigger --subsystem-match=i2c-dev 2>/dev/null || true
+if [[ "$CARD_READER" == i2c ]]; then
+  echo 'KERNEL=="i2c-[0-9]*", GROUP="i2c", MODE="0660"' > /etc/udev/rules.d/60-smartlocker-i2c.rules
+  echo i2c-dev > /etc/modules-load.d/smartlocker-i2c.conf
+  command -v dtparam >/dev/null && dtparam i2c_arm=on 2>/dev/null || true
+  modprobe i2c-dev 2>/dev/null || true
+  udevadm control --reload 2>/dev/null || true; udevadm trigger --subsystem-match=i2c-dev 2>/dev/null || true
+fi
 
 say "Copying the app to $APP_DIR"
 mkdir -p "$APP_DIR" "$DATA_DIR"
@@ -271,6 +339,8 @@ LOCKER_SIM=0
 LOCKER_UPDATE_REPO=Zouljiin/Smart-Locker-Kiosk
 EOF
 fi
+grep -q '^LOCKER_CARD_READER=' "$ENV_FILE" && sed -i "s|^LOCKER_CARD_READER=.*|LOCKER_CARD_READER=$CARD_READER|" "$ENV_FILE" \
+  || printf '\n# Staff card reader chosen at install (i2c, serial, usb, none). Run the installer again to change it.\nLOCKER_CARD_READER=%s\n' "$CARD_READER" >> "$ENV_FILE"
 grep -q '^LOCKER_UPDATE_REPO=' "$ENV_FILE" || \
   printf '\n# Where updates come from (GitHub owner/repo)\nLOCKER_UPDATE_REPO=Zouljiin/Smart-Locker-Kiosk\n' >> "$ENV_FILE"
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.1
+
+- **Installer asks which staff card reader you use:** PN532 on I²C, PN532 on serial, USB, or none. It sets up only what that reader needs. Updates keep your choice; run the installer again to change it.
+- **Serial warns first:** on a Pi 3 or 4 it explains that serial turns off Bluetooth and the serial login console, and asks before going ahead
+- **Switching away from serial turns Bluetooth and the serial console back on**
+- Fix: 0.5.0 set up serial and turned off Bluetooth without asking. Updating to 0.5.1 undoes that and uses I²C, unless you choose serial in the installer.
+- Staff cards shows the chosen reader, including USB and "none"
+- Wiring: I²C is drawing KIOSK-01 again; serial is KIOSK-03
+
 ## 0.5.0
 
 - **PN532 on serial (recommended):** the app now finds a PN532 on the Pi's serial pins (both mode switches OFF) as well as on I²C, by itself. Serial works over longer wires and avoids an I²C timing quirk on some Pis.

@@ -19,6 +19,8 @@ FIRMWARE_DIR = Path(_env("LOCKER_FIRMWARE_DIR", BASE_DIR / "firmware"))
 # LOCKER_SIM=1 forces it on for development on a PC (and relaxes kiosk-only checks).
 DEMO_FLAG = DATA_DIR / "demo-mode"
 DEV_SIM = _env("LOCKER_SIM", "0") == "1"
+# Staff card reader chosen in the installer: i2c, serial, usb, none (unset: look for a PN532 on both)
+CARD_READER = _env("LOCKER_CARD_READER", "auto").strip().lower()
 SIMULATE = DEV_SIM or DEMO_FLAG.exists()
 DB_PATH = DATA_DIR / ("locker-demo.db" if SIMULATE and not DEV_SIM else "locker.db")
 REAL_DB_PATH = DATA_DIR / "locker.db"
