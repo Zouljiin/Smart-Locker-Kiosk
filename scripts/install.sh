@@ -205,20 +205,44 @@ say "Creating the 'locker' service user"
 id locker &>/dev/null || useradd --system --home "$DATA_DIR" --shell /usr/sbin/nologin locker
 usermod -aG dialout locker          # access to USB serial (locker modules)
 
-say "Turning on I2C for the PN532 staff card reader"
+say "Setting up the serial port and I2C for the PN532 staff card reader"
+usermod -aG dialout locker
 getent group i2c >/dev/null || groupadd --system i2c
 usermod -aG i2c locker
 echo 'KERNEL=="i2c-[0-9]*", GROUP="i2c", MODE="0660"' > /etc/udev/rules.d/60-smartlocker-i2c.rules
 echo i2c-dev > /etc/modules-load.d/smartlocker-i2c.conf
-I2C_CONFIG=/boot/firmware/config.txt; [[ -f "$I2C_CONFIG" ]] || I2C_CONFIG=/boot/config.txt
-if [[ -f "$I2C_CONFIG" ]] && ! grep -qE '^[[:space:]]*dtparam=i2c_arm=on' "$I2C_CONFIG"; then
-  cp -a "$I2C_CONFIG" "$I2C_CONFIG.bak.$(date +%s)"
-  sed -i -E 's/^[[:space:]]*#?[[:space:]]*dtparam=i2c_arm=(on|off)[[:space:]]*$/dtparam=i2c_arm=on/' "$I2C_CONFIG"
-  grep -qE '^[[:space:]]*dtparam=i2c_arm=on' "$I2C_CONFIG" || \
-    printf '\n[all]\n# I2C for the PN532 staff card reader (added by smartlocker)\ndtparam=i2c_arm=on\n' >> "$I2C_CONFIG"
+BOOT=/boot/firmware; [[ -d "$BOOT" ]] || BOOT=/boot
+if [[ -f "$BOOT/config.txt" ]]; then
+  # Pi 5: the header's serial pins are uart0. Older Pis: give the header the
+  # full UART and turn off Bluetooth (not used by the kiosk), which needs it.
+  if grep -q "Raspberry Pi 5" /proc/device-tree/model 2>/dev/null; then UART_LINE="dtparam=uart0=on"
+  else UART_LINE="dtoverlay=disable-bt"; fi
+  BEFORE=$(cat "$BOOT/config.txt")
+  python3 - "$BOOT/config.txt" "$UART_LINE" <<'PY'
+import re, sys
+path, uart = sys.argv[1], sys.argv[2]
+text = open(path).read()
+text = re.sub(r"\n?\[all\]\n# I2C for the PN532 staff card reader \(added by smartlocker\)\ndtparam=i2c_arm=on\n", "\n", text)
+text = re.sub(r"\n?# >>> smartlocker card reader.*?# <<< smartlocker card reader\n", "\n", text, flags=re.S)
+text = text.rstrip("\n") + "\n"
+text += ("\n# >>> smartlocker card reader (managed by the locker installer)\n[all]\n"
+         "dtparam=i2c_arm=on\nenable_uart=1\n" + uart + "\n# <<< smartlocker card reader\n")
+open(path, "w").write(text)
+PY
+  if [[ "$BEFORE" != "$(cat "$BOOT/config.txt")" ]]; then
+    printf '%s\n' "$BEFORE" > "$BOOT/config.txt.bak.$(date +%s)"; NEED_REBOOT=1
+  fi
+fi
+# The serial pins must not run a login console.
+if [[ -f "$BOOT/cmdline.txt" ]] && grep -qE 'console=(serial0|ttyAMA0|ttyS0)' "$BOOT/cmdline.txt"; then
+  cp -a "$BOOT/cmdline.txt" "$BOOT/cmdline.txt.bak.$(date +%s)"
+  sed -i -E 's/[[:space:]]*console=(serial0|ttyAMA0|ttyS0),[0-9]+//g; s/^[[:space:]]+//' "$BOOT/cmdline.txt"
   NEED_REBOOT=1
 fi
-command -v dtparam >/dev/null && dtparam i2c_arm=on 2>/dev/null || true   # works now on Pi OS; otherwise after a restart
+for unit in serial-getty@ttyAMA0 serial-getty@ttyS0 serial-getty@serial0 hciuart; do
+  systemctl disable --now "$unit.service" >/dev/null 2>&1 || true
+done
+command -v dtparam >/dev/null && dtparam i2c_arm=on 2>/dev/null || true
 modprobe i2c-dev 2>/dev/null || true
 udevadm control --reload 2>/dev/null || true; udevadm trigger --subsystem-match=i2c-dev 2>/dev/null || true
 

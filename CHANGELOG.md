@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0
+
+- **PN532 on serial (recommended):** the app now finds a PN532 on the Pi's serial pins (both mode switches OFF) as well as on I²C, by itself. Serial works over longer wires and avoids an I²C timing quirk on some Pis.
+- **Installer sets up the serial port:** turns it on, turns off the serial login console, and on Pis before the Pi 5 turns off Bluetooth, which otherwise holds the serial port the header pins need. Restart the Pi once after updating.
+- Staff cards shows how the reader is connected (serial or I²C)
+- Wiring: serial is now drawing KIOSK-01; I²C moved to KIOSK-03
+
 ## 0.4.3
 
 - **`sudo smartlocker update`:** updates from the terminal and shows each step as it runs, a "still working" line every 20 seconds, and the result at the end

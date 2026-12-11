@@ -743,7 +743,7 @@ async function flashPort(port){
 // --------------------------------------------------------------- staff
 async function loadStaff(){
   api("/api/staff/cardreader").then(r=>{
-    const msg = {ok:`PN532 found${r.firmware?` (firmware ${esc(r.firmware)})`:""}. Tap a card on the kiosk to test it.`,
+    const msg = {ok:`PN532 found${r.connection?` on ${esc(r.connection)}`:""}${r.firmware?`, firmware ${esc(r.firmware)}`:""}. Tap a card on the kiosk to test it.`,
                  sim:esc(r.detail), starting:"Starting…"}[r.state] || esc(r.detail||r.state);
     $("readerStatus").innerHTML = `<span style="color:${r.state==="ok"?"var(--ok, #2e9e5b)":r.state==="sim"?"inherit":"var(--bad, #e53935)"}">${msg}</span>`;
   }).catch(()=>{});

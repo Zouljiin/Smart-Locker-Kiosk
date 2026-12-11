@@ -87,7 +87,7 @@ until then the app can be tried with the built-in simulator.
   - no screen at all, using only the web console
 
   The kiosk scales to any resolution, landscape or portrait.
-- **A PN532 NFC module** (13.56 MHz) on the Pi's GPIO pins for staff cards, or a USB keyboard-style RFID reader. Wiring drawings: [docs/wiring](docs/wiring/README.md).
+- **A PN532 NFC module** (13.56 MHz) on the Pi's serial pins for staff cards, or a USB keyboard-style RFID reader. Wiring drawings: [docs/wiring](docs/wiring/README.md).
 - **Per locker:** an ESP32 (e.g. D1 mini ESP32), a 12 V electric cabinet latch with a door switch, 4 half-bridge
   load cells with an HX711, and a MOSFET driver.
 - **A powered USB hub** and a 12 V supply for the locks.
@@ -200,8 +200,8 @@ The installer also offers demo mode if your lockers aren't connected yet.
 
 Use either reader:
 
-- **PN532 NFC module** on the Pi's I²C pins: four jumper wires, set its mode switch to I²C. See the [wiring drawing](docs/wiring/README.md).
-  The installer turns on I²C; restart the Pi once afterwards. **Web console → Staff cards** shows whether the reader was found.
+- **PN532 NFC module** on the Pi's serial pins (recommended) or I²C pins: four jumper wires. See the [wiring drawings](docs/wiring/README.md).
+  The installer sets up the serial port and I²C; restart the Pi once afterwards. **Web console → Staff cards** shows whether the reader was found.
 - **USB RFID reader** that acts as a keyboard ("HID keyboard emulation"): just plug it in.
 
 Then add cards in one of two ways:

@@ -1,6 +1,8 @@
-"""PN532 NFC module on the Pi's I2C bus, used as the staff card reader.
+"""PN532 NFC module used as the staff card reader, on the Pi's serial port
+(HSU mode, preferred) or its I2C bus.
 
-Talks to the module directly through /dev/i2c-N (no extra libraries).
+Serial: /dev/serial0 or /dev/ttyAMA0 at 115200 baud (pyserial).
+I2C: /dev/i2c-N directly (no extra libraries).
 A tap becomes a "pending card" that the kiosk screen picks up through
 /api/kiosk/card, the same way a USB keyboard-style reader's input would.
 """
@@ -15,6 +17,8 @@ log = logging.getLogger("smartlocker.nfc")
 I2C_SLAVE = 0x0703
 ADDR = 0x24
 BUS = int(os.environ.get("LOCKER_I2C_BUS", "1"))
+SERIAL_PORTS = [p for p in os.environ.get("LOCKER_NFC_SERIAL", "/dev/serial0,/dev/ttyAMA0").split(",") if p]
+WAKE = bytes([0x55, 0x55, 0x00, 0x00, 0x00]) + bytes(11)
 
 CMD_GET_FIRMWARE = 0x02
 CMD_SAM_CONFIG = 0x14
@@ -56,9 +60,94 @@ def parse_frame(raw, cmd):
     return body[2:]
 
 
-class PN532:
+class _Base:
+    name = ""
+
+    def setup(self):
+        fw = None
+        for _ in range(3):
+            try:
+                self.wake()
+                fw = self.command(CMD_GET_FIRMWARE)
+                break
+            except (OSError, PN532Error):
+                time.sleep(0.1)
+        if not fw or len(fw) < 3:
+            raise PN532Error("module not answering")
+        self.command(CMD_SAM_CONFIG, b"\x01\x14\x01")              # normal mode
+        self.command(CMD_RF_CONFIG, b"\x05\xff\x01\x01")           # one quick try per poll
+        return f"{fw[1]}.{fw[2]}"
+
+    def wake(self):
+        pass
+
+    def read_uid(self):
+        """Card UID as uppercase hex, or None if no card is on the reader."""
+        r = self.command(CMD_IN_LIST, b"\x01\x00", timeout=0.4)
+        if not r or r[0] == 0 or len(r) < 6:
+            return None
+        n = r[5]
+        uid = bytes(r[6:6 + n]).hex().upper()
+        try:
+            self.command(CMD_IN_RELEASE, b"\x00")
+        except PN532Error:
+            pass
+        return uid or None
+
+
+class PN532Serial(_Base):
+    """HSU mode: both mode switches OFF. Reader TX/SDA -> Pi RXD (pin 10),
+    reader RX/SCL -> Pi TXD (pin 8)."""
+
+    def __init__(self, port):
+        import serial
+        self.port = port
+        self.name = f"serial ({os.path.realpath(port)})"
+        self.ser = serial.Serial(port, 115200, timeout=0.02, write_timeout=0.5)
+        self._buf = b""
+
+    def close(self):
+        try:
+            self.ser.close()
+        except Exception:
+            pass
+
+    def wake(self):
+        self.ser.write(WAKE)
+        self.ser.flush()
+        time.sleep(0.02)
+
+    def _read_frame(self, deadline):
+        """Next complete frame (ACK or normal) from the serial stream."""
+        while True:
+            i = self._buf.find(b"\x00\xff")
+            if i >= 0 and len(self._buf) >= i + 4:
+                length, lcs = self._buf[i + 2], self._buf[i + 3]
+                end = i + 5 if (length == 0 and lcs == 0xFF) else i + 4 + length + 2
+                if len(self._buf) >= end:
+                    frame, self._buf = self._buf[i:end], self._buf[end:]
+                    return frame
+            if time.monotonic() >= deadline:
+                raise PN532Error("no response")
+            self._buf += self.ser.read(64)
+
+    def command(self, cmd, params=b"", timeout=0.5, size=40):
+        self.ser.reset_input_buffer()
+        self._buf = b""
+        self.ser.write(build_frame(cmd, params))
+        self.ser.flush()
+        ack = self._read_frame(time.monotonic() + 0.1)
+        if ack[:4] != b"\x00\xff\x00\xff":
+            raise PN532Error("bad acknowledgement")
+        return parse_frame(self._read_frame(time.monotonic() + timeout), cmd)
+
+
+class PN532(_Base):
+    """I2C mode: switch 1 ON, switch 2 OFF."""
+
     def __init__(self, bus=BUS):
         self.path = f"/dev/i2c-{bus}"
+        self.name = "I²C"
         self.fd = os.open(self.path, os.O_RDWR)
         fcntl.ioctl(self.fd, I2C_SLAVE, ADDR)
 
@@ -94,33 +183,6 @@ class PN532:
             raise PN532Error("no response")
         return parse_frame(os.read(self.fd, size + 1)[1:], cmd)
 
-    def setup(self):
-        fw = None
-        for _ in range(3):
-            try:
-                fw = self.command(CMD_GET_FIRMWARE)
-                break
-            except (OSError, PN532Error):
-                time.sleep(0.1)
-        if not fw or len(fw) < 3:
-            raise PN532Error("module not answering")
-        self.command(CMD_SAM_CONFIG, b"\x01\x14\x01")              # normal mode
-        self.command(CMD_RF_CONFIG, b"\x05\xff\x01\x01")           # one quick try per poll
-        return f"{fw[1]}.{fw[2]}"
-
-    def read_uid(self):
-        """Card UID as uppercase hex, or None if no card is on the reader."""
-        r = self.command(CMD_IN_LIST, b"\x01\x00", timeout=0.4)
-        if not r or r[0] == 0 or len(r) < 6:
-            return None
-        n = r[5]
-        uid = bytes(r[6:6 + n]).hex().upper()
-        try:
-            self.command(CMD_IN_RELEASE, b"\x00")
-        except PN532Error:
-            pass
-        return uid or None
-
 
 class CardReader:
     """Background thread: finds the PN532, then polls for cards."""
@@ -129,12 +191,13 @@ class CardReader:
         self.state = "starting"
         self.detail = ""
         self.firmware = None
+        self.connection = None
         self._pending = None          # (uid, ts)
         self._lock = threading.Lock()
 
     def status(self):
         return {"state": self.state, "detail": self.detail, "firmware": self.firmware,
-                "bus": f"/dev/i2c-{BUS}", "address": f"0x{ADDR:02X}"}
+                "connection": self.connection}
 
     def push(self, uid):
         with self._lock:
@@ -155,29 +218,47 @@ class CardReader:
             log.info("card reader: %s %s", state, detail)
         self.state, self.detail = state, detail
 
+    def _candidates(self):
+        """Ways the reader could be connected, serial first."""
+        seen = set()
+        for port in SERIAL_PORTS:
+            real = os.path.realpath(port)
+            if os.path.exists(port) and real not in seen:
+                seen.add(real)
+                yield lambda port=port: PN532Serial(port)
+        if os.path.exists(f"/dev/i2c-{BUS}"):
+            yield PN532
+
     def _loop(self):
         while True:
-            if not os.path.exists(f"/dev/i2c-{BUS}"):
-                self._set("no_i2c", "I²C is turned off. Restart the Pi after updating.")
-                self.firmware = None
+            options = list(self._candidates())
+            if not options:
+                self._set("no_bus", "The serial port and I²C are both off. Restart the Pi after updating.")
+                self.firmware = self.connection = None
                 time.sleep(10)
                 continue
-            dev = None
-            try:
-                dev = PN532()
-                self.firmware = dev.setup()
-                self._set("ok")
-                self._poll(dev)
-            except PermissionError:
-                self._set("error", "No permission for I²C. Restart the Pi after updating.")
-            except (OSError, PN532Error) as e:
-                self.firmware = None
-                self._set("not_found", "No PN532 answered at address 0x24. Check the wiring and "
-                                       "that the mode switch is on I²C (1 ON, 2 OFF).")
-                log.debug("pn532: %s", e)
-            finally:
-                if dev:
-                    dev.close()
+            denied = False
+            for make in options:
+                dev = None
+                try:
+                    dev = make()
+                    self.firmware = dev.setup()
+                    self.connection = dev.name
+                    self._set("ok")
+                    self._poll(dev)
+                except PermissionError:
+                    denied = True
+                except (OSError, PN532Error) as e:
+                    log.debug("pn532: %s", e)
+                finally:
+                    if dev:
+                        dev.close()
+            self.firmware = self.connection = None
+            if denied:
+                self._set("error", "No permission for the serial port or I²C. Restart the Pi after updating.")
+            else:
+                self._set("not_found", "No PN532 answered. Serial: both mode switches OFF, reader SDA to Pi pin 10 "
+                                       "and SCL to pin 8 (swap those two if needed). I²C: switch 1 ON, 2 OFF.")
             time.sleep(5)
 
     def _poll(self, dev):
