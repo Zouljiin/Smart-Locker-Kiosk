@@ -11,12 +11,13 @@
 
 | Wire | Raspberry Pi pin | Signal | PN532 pin |
 |---|---|---|---|
-| Green | 6 | GND | GND |
+| Green | 9 | GND | GND |
 | Blue | 1 | 3.3 V | VCC |
 | Purple | 3 | SDA (GPIO 2) | SDA |
 | White | 5 | SCL (GPIO 3) | SCL |
 
 1. Set the module's mode switch to I²C (switch 1 ON, switch 2 OFF) with the Pi powered off.
+1. Pins 4 (5 V) and 6 (GND) power the official touchscreen, so the reader's GND goes to pin 9.
 2. Power it from 3.3 V (pin 1), not 5 V. The module pulls SDA and SCL up to its own supply, and the Pi's pins only take 3.3 V.
 3. Turn on I²C: `sudo raspi-config` → Interface Options → I2C. Check it with `i2cdetect -y 1`; the module shows at address `24`.
 4. Keep the wires under about 30 cm. For a longer run, use a USB reader (KIOSK-02).
