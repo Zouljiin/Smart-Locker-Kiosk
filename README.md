@@ -87,7 +87,7 @@ until then the app can be tried with the built-in simulator.
   - no screen at all, using only the web console
 
   The kiosk scales to any resolution, landscape or portrait.
-- **A USB RFID reader** in keyboard mode, for staff cards.
+- **A USB RFID reader** in keyboard mode, for staff cards. Wiring drawings: [docs/wiring](docs/wiring/README.md).
 - **Per locker:** an ESP32 (e.g. D1 mini ESP32), a 12 V electric cabinet latch with a door switch, 4 half-bridge
   load cells with an HX711, and a MOSFET driver.
 - **A powered USB hub** and a 12 V supply for the locks.
@@ -198,7 +198,8 @@ The installer also offers demo mode if your lockers aren't connected yet.
 ## 4. Staff RFID cards
 
 Use a **USB RFID reader** that acts as a keyboard ("HID keyboard emulation"). These are
-common, inexpensive, and need no drivers. Plug it into the Pi, then add cards in one of two ways:
+common, inexpensive, and need no drivers. Plug it into the Pi, then add cards in one of two ways.
+See the [wiring drawings](docs/wiring/README.md) for this reader and for a PN532 module on the Pi's GPIO pins.
 
 - **Easiest:** tap the new card on the kiosk. It says "Card not recognized". Then on the admin page, open **Staff cards → Use this card → Add**.
 - **From the command line:** `sudo smartlocker add-staff "Alex" 0012345678`

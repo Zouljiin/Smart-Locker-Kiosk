@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="900" viewBox="0 0 1400 900" font-family="Helvetica, Arial, sans-serif">
+  <title>Smart Locker Kiosk: USB staff card reader wiring</title>
+  <defs>
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M20 0H0V20" fill="none" stroke="#eef1f5" stroke-width="1"/>
+    </pattern>
+    <marker id="dot" markerWidth="8" markerHeight="8" refX="4" refY="4"><circle cx="4" cy="4" r="3" fill="#1b2330"/></marker>
+  </defs>
+
+  <!-- sheet -->
+  <rect width="1400" height="900" fill="#ffffff"/>
+  <rect x="20" y="20" width="1360" height="860" fill="url(#grid)" stroke="#1b2330" stroke-width="2"/>
+  <text x="50" y="68" font-size="30" font-weight="700" fill="#1b2330">Staff card reader (USB option): wiring</text>
+  <text x="50" y="96" font-size="16" fill="#5b6676">The reader plugs into any free USB port on the kiosk's Raspberry Pi. No other wiring and no drivers are needed.</text>
+
+  <!-- ================= Raspberry Pi (top view) ================= -->
+  <g transform="translate(110,190)">
+    <!-- board -->
+    <rect x="0" y="0" width="520" height="340" rx="18" fill="#1f7a3a" stroke="#14532a" stroke-width="2"/>
+    <circle cx="22" cy="22" r="9" fill="#fff" stroke="#14532a"/><circle cx="380" cy="22" r="9" fill="#fff" stroke="#14532a"/>
+    <circle cx="22" cy="318" r="9" fill="#fff" stroke="#14532a"/><circle cx="380" cy="300" r="9" fill="#fff" stroke="#14532a"/>
+    <!-- GPIO header -->
+    <rect x="48" y="12" width="300" height="34" rx="3" fill="#20262e"/>
+    <g fill="#c9a227">
+      <circle cx="60" cy="22" r="3.2"/><circle cx="74" cy="22" r="3.2"/><circle cx="88" cy="22" r="3.2"/><circle cx="102" cy="22" r="3.2"/><circle cx="116" cy="22" r="3.2"/><circle cx="130" cy="22" r="3.2"/><circle cx="144" cy="22" r="3.2"/><circle cx="158" cy="22" r="3.2"/><circle cx="172" cy="22" r="3.2"/><circle cx="186" cy="22" r="3.2"/><circle cx="200" cy="22" r="3.2"/><circle cx="214" cy="22" r="3.2"/><circle cx="228" cy="22" r="3.2"/><circle cx="242" cy="22" r="3.2"/><circle cx="256" cy="22" r="3.2"/><circle cx="270" cy="22" r="3.2"/><circle cx="284" cy="22" r="3.2"/><circle cx="298" cy="22" r="3.2"/><circle cx="312" cy="22" r="3.2"/><circle cx="326" cy="22" r="3.2"/>
+      <circle cx="60" cy="36" r="3.2"/><circle cx="74" cy="36" r="3.2"/><circle cx="88" cy="36" r="3.2"/><circle cx="102" cy="36" r="3.2"/><circle cx="116" cy="36" r="3.2"/><circle cx="130" cy="36" r="3.2"/><circle cx="144" cy="36" r="3.2"/><circle cx="158" cy="36" r="3.2"/><circle cx="172" cy="36" r="3.2"/><circle cx="186" cy="36" r="3.2"/><circle cx="200" cy="36" r="3.2"/><circle cx="214" cy="36" r="3.2"/><circle cx="228" cy="36" r="3.2"/><circle cx="242" cy="36" r="3.2"/><circle cx="256" cy="36" r="3.2"/><circle cx="270" cy="36" r="3.2"/><circle cx="284" cy="36" r="3.2"/><circle cx="298" cy="36" r="3.2"/><circle cx="312" cy="36" r="3.2"/><circle cx="326" cy="36" r="3.2"/>
+    </g>
+    <text x="198" y="64" font-size="12" fill="#d9f2e1" text-anchor="middle">GPIO header (not used by the card reader)</text>
+    <!-- SoC -->
+    <rect x="150" y="120" width="96" height="96" rx="4" fill="#9aa3ad" stroke="#5f6870"/>
+    <text x="198" y="174" font-size="13" fill="#20262e" text-anchor="middle" font-weight="700">SoC</text>
+    <!-- DSI connector -->
+    <rect x="16" y="140" width="16" height="78" fill="#e9e1c8" stroke="#8a7f62"/>
+    <text x="40" y="184" font-size="12" fill="#d9f2e1">DSI</text>
+    <!-- micro USB power -->
+    <rect x="70" y="322" width="44" height="22" rx="3" fill="#b8bec5" stroke="#5f6870"/>
+    <text x="92" y="306" font-size="12" fill="#d9f2e1" text-anchor="middle">Power</text>
+    <!-- HDMI -->
+    <rect x="160" y="320" width="74" height="26" rx="3" fill="#b8bec5" stroke="#5f6870"/>
+    <text x="197" y="306" font-size="12" fill="#d9f2e1" text-anchor="middle">HDMI</text>
+    <!-- USB pairs + ethernet on the right edge -->
+    <rect x="440" y="26"  width="96" height="74" rx="3" fill="#c9ced4" stroke="#5f6870"/>
+    <rect x="452" y="38"  width="72" height="20" rx="2" fill="#1c3f8f"/><rect x="452" y="68" width="72" height="20" rx="2" fill="#1c3f8f"/>
+    <rect x="440" y="124" width="96" height="74" rx="3" fill="#c9ced4" stroke="#5f6870"/>
+    <rect x="452" y="136" width="72" height="20" rx="2" fill="#1c3f8f"/><rect x="452" y="166" width="72" height="20" rx="2" fill="#1c3f8f"/>
+    <rect x="440" y="224" width="96" height="84" rx="3" fill="#c9ced4" stroke="#5f6870"/>
+    <rect x="456" y="244" width="64" height="44" rx="2" fill="#5f6870"/>
+    <text x="420" y="270" font-size="12" fill="#d9f2e1" text-anchor="end">Ethernet</text>
+    <text x="420" y="66" font-size="12" fill="#d9f2e1" text-anchor="end">USB 1 · 2</text>
+    <text x="420" y="164" font-size="12" fill="#d9f2e1" text-anchor="end">USB 3 · 4</text>
+    <!-- highlight the port used -->
+    <rect x="448" y="34" width="80" height="28" rx="4" fill="none" stroke="#f2a900" stroke-width="3"/>
+    <text x="270" y="376" font-size="17" fill="#1b2330" font-weight="700" text-anchor="middle">Raspberry Pi (top view)</text>
+    <text x="270" y="396" font-size="12" fill="#5b6676" text-anchor="middle">Pi 3B shown; Pi 3B+, 4 and 5 have the same USB-A ports on this edge</text>
+  </g>
+
+  <!-- ================= context connections (greyed) ================= -->
+  <g opacity="0.55">
+    <path d="M110 368 H70" stroke="#8a94a3" stroke-width="3" stroke-dasharray="6 5" fill="none"/>
+    <text x="40" y="392" font-size="12" fill="#5b6676">Touchscreen</text>
+    <text x="40" y="408" font-size="12" fill="#5b6676">(DSI ribbon)</text>
+    <path d="M646 352 H690 V560" stroke="#8a94a3" stroke-width="3" stroke-dasharray="6 5" fill="none"/>
+    <rect x="620" y="560" width="140" height="56" rx="8" fill="#f4f6f9" stroke="#8a94a3"/>
+    <text x="690" y="584" font-size="13" fill="#5b6676" text-anchor="middle" font-weight="700">Powered USB hub</text>
+    <text x="690" y="602" font-size="12" fill="#5b6676" text-anchor="middle">to the locker modules</text>
+  </g>
+
+  <!-- ================= USB cable ================= -->
+  <rect x="626" y="222" width="34" height="34" rx="4" fill="#5f6870" stroke="#1b2330"/>
+  <path d="M660 239 C 800 239, 880 245, 1026 245" stroke="#3a424d" stroke-width="9" fill="none" stroke-linecap="round"/>
+  <text x="843" y="228" font-size="14" fill="#1b2330" text-anchor="middle" font-weight="700">USB cable (USB-A plug)</text>
+  <text x="843" y="272" font-size="13" fill="#5b6676" text-anchor="middle">USB 2.0, as supplied with the reader · up to 5 m</text>
+  <!-- wire key -->
+  <g transform="translate(720,320)">
+    <rect x="0" y="0" width="246" height="150" rx="8" fill="#ffffff" stroke="#c7ceda"/>
+    <text x="14" y="24" font-size="13" font-weight="700" fill="#1b2330">Inside the cable</text>
+    <g font-size="13" fill="#1b2330">
+      <rect x="14" y="40" width="34" height="8" rx="4" fill="#d32f2f"/><text x="60" y="48"><tspan font-weight="700">Red</tspan>  VBUS, +5 V</text>
+      <rect x="14" y="66" width="34" height="8" rx="4" fill="#ffffff" stroke="#8a94a3"/><text x="60" y="74"><tspan font-weight="700">White</tspan>  D−, data</text>
+      <rect x="14" y="92" width="34" height="8" rx="4" fill="#2e9e5b"/><text x="60" y="100"><tspan font-weight="700">Green</tspan>  D+, data</text>
+      <rect x="14" y="118" width="34" height="8" rx="4" fill="#1b2330"/><text x="60" y="126"><tspan font-weight="700">Black</tspan>  GND</text>
+    </g>
+  </g>
+
+  <!-- ================= USB RFID reader ================= -->
+  <g transform="translate(1040,150)">
+    <rect x="0" y="0" width="290" height="190" rx="16" fill="#20262e" stroke="#0e1217" stroke-width="2"/>
+    <!-- antenna loops -->
+    <g fill="none" stroke="#3d7bd9" stroke-width="2.5">
+      <rect x="30" y="30" width="150" height="110" rx="10"/>
+      <rect x="42" y="42" width="126" height="86" rx="8"/>
+      <rect x="54" y="54" width="102" height="62" rx="6"/>
+    </g>
+    <circle cx="232" cy="52" r="8" fill="#2e9e5b"/>
+    <text x="232" y="80" font-size="11" fill="#cfd8e3" text-anchor="middle">LED</text>
+    <text x="145" y="168" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="700">USB RFID reader</text>
+    <!-- cable entry -->
+    <rect x="-14" y="80" width="18" height="30" rx="3" fill="#5f6870"/>
+  </g>
+  <text x="1185" y="368" font-size="14" fill="#1b2330" text-anchor="middle">Keyboard-emulation (HID) mode</text>
+  <text x="1185" y="388" font-size="13" fill="#5b6676" text-anchor="middle">125 kHz (EM4100) or 13.56 MHz (MIFARE),</text>
+  <text x="1185" y="406" font-size="13" fill="#5b6676" text-anchor="middle">matching your staff cards</text>
+
+  <!-- card -->
+  <g transform="translate(1135,450) rotate(-8)">
+    <rect x="0" y="0" width="110" height="70" rx="8" fill="#f4f6f9" stroke="#8a94a3" stroke-width="1.5"/>
+    <rect x="12" y="14" width="26" height="20" rx="3" fill="#c9a227"/>
+    <text x="55" y="58" font-size="11" fill="#5b6676" text-anchor="middle">Staff card</text>
+  </g>
+  <g fill="none" stroke="#3d7bd9" stroke-width="2" stroke-linecap="round">
+    <path d="M1262 462 a 10 10 0 0 1 0 22"/><path d="M1272 454 a 20 20 0 0 1 0 38"/><path d="M1282 446 a 30 30 0 0 1 0 54"/>
+  </g>
+  <text x="1185" y="548" font-size="12" fill="#5b6676" text-anchor="middle">Tap the card on the reader (within about 3 cm)</text>
+
+  <!-- ================= connection table ================= -->
+  <g transform="translate(50,624)">
+    <text x="0" y="0" font-size="16" font-weight="700" fill="#1b2330">Connection</text>
+    <rect x="0" y="12" width="620" height="32" fill="#1b2330"/>
+    <g font-size="13" fill="#ffffff" font-weight="700">
+      <text x="12" y="33">From</text><text x="210" y="33">To</text><text x="420" y="33">Cable</text>
+    </g>
+    <rect x="0" y="44" width="620" height="32" fill="#f4f6f9" stroke="#e1e6ee"/>
+    <g font-size="13" fill="#1b2330">
+      <text x="12" y="65">USB RFID reader</text><text x="210" y="65">Raspberry Pi, any USB-A port</text><text x="420" y="65">USB 2.0, ≤ 5 m</text>
+    </g>
+    <rect x="0" y="76" width="620" height="32" fill="#ffffff" stroke="#e1e6ee"/>
+    <g font-size="13" fill="#1b2330">
+      <text x="12" y="97">Power</text><text x="210" y="97">Supplied over USB (5 V)</text><text x="420" y="97">about 50–100 mA</text>
+    </g>
+  </g>
+
+  <!-- ================= notes ================= -->
+  <g transform="translate(720,700)" font-size="13" fill="#1b2330">
+    <text x="0" y="0" font-size="16" font-weight="700">Notes</text>
+    <text x="0" y="24">1. Use a reader set to keyboard emulation that ends each card number with Enter (most do by default).</text>
+    <text x="0" y="44">2. Mount it behind plastic or wood up to about 10 mm thick. Metal blocks the radio signal.</text>
+    <text x="0" y="64">3. Choose 125 kHz or 13.56 MHz to match your staff cards; the two don't read each other.</text>
+    <text x="0" y="84">4. To add a card: tap it on the kiosk, then Web console → Staff cards → Use this card → Add.</text>
+    <text x="0" y="104">5. Use a good 5 V supply for the Pi; the reader and touchscreen both draw from it.</text>
+  </g>
+
+  <!-- ================= title block ================= -->
+  <g transform="translate(50,790)">
+    <rect x="0" y="0" width="620" height="70" fill="#ffffff" stroke="#1b2330" stroke-width="1.5"/>
+    <line x1="300" y1="0" x2="300" y2="70" stroke="#1b2330"/><line x1="460" y1="0" x2="460" y2="70" stroke="#1b2330"/>
+    <line x1="300" y1="35" x2="620" y2="35" stroke="#1b2330"/>
+    <text x="14" y="28" font-size="15" font-weight="700" fill="#1b2330">Smart Locker Kiosk</text>
+    <text x="14" y="52" font-size="12" fill="#5b6676">github.com/Zouljiin/Smart-Locker-Kiosk</text>
+    <text x="312" y="23" font-size="10" fill="#5b6676">DRAWING</text>
+    <text x="372" y="25" font-size="12" fill="#1b2330" font-weight="700">KIOSK-02</text>
+    <text x="472" y="23" font-size="10" fill="#5b6676">REV</text><text x="510" y="25" font-size="12" fill="#1b2330" font-weight="700">A</text>
+    <text x="312" y="58" font-size="10" fill="#5b6676">DATE</text><text x="360" y="60" font-size="12" fill="#1b2330">2026-12-10</text>
+    <text x="472" y="58" font-size="10" fill="#5b6676">LICENSE</text><text x="530" y="60" font-size="12" fill="#1b2330">GPL-3.0</text>
+  </g>
+</svg>
