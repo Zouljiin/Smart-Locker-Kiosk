@@ -61,7 +61,7 @@ under Raspberry Pi OS (Ubuntu Server also works).
 - **Locker firmware is never updated automatically.** The update notice says which lockers need new firmware and warns about **breaking changes** that take lockers out of service until they're updated.
 
 **For testing and development**
-- **Demo mode:** switch the whole system to 5 virtual lockers and back from the admin page; demo data is kept separate from real lockers
+- **Demo mode:** switch the whole system to 5 virtual lockers and back from the admin page; same password, settings and staff cards in both modes; only the lockers and their history are separate
 - **Locker simulator** page to open and close doors and load items in demo mode, plus optional **auto-play**: a virtual customer completes each drop-off and pickup by itself
 
 ## How it fits together
@@ -189,9 +189,10 @@ switches to 5 virtual lockers (3 laptop, 1 desktop, 1 oversized):
   items in or take them out yourself. If a door is left open for 3 minutes, the locker goes to Attention, the same
   as with real lockers.
 
-Demo mode keeps its own separate data. Your real lockers, logs and history aren't touched, and the demo starts
-with your admin password, settings and staff cards. **Switch back to real lockers** returns everything to how it
-was. The app restarts when you switch, so you'll sign in again.
+Demo mode is the same system with pretend lockers. Your admin password, settings, branding and staff cards are
+shared: change them in either mode and they apply to both. Only the lockers and their history are separate, so your
+real lockers, logs and history aren't touched. The app restarts when you switch, so you'll sign in again with the
+same password.
 
 The installer also offers demo mode if your lockers aren't connected yet.
 

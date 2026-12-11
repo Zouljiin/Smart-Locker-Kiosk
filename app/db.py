@@ -48,6 +48,13 @@ CREATE INDEX IF NOT EXISTS idx_events_ts ON events(ts);
 _conn = None
 _settings = None   # in-memory copy of the settings table
 
+# Settings (admin password, branding, email...) and staff cards always live in
+# the real database, so demo mode is the same system with the same logins.
+# Only lockers and their history are kept apart. In demo mode the real
+# database is attached to the demo one as "shared".
+DEMO = config.DB_PATH != config.REAL_DB_PATH
+S = "shared" if DEMO else "main"
+
 
 def _connection():
     """One shared connection (opened once) instead of one per query: much
@@ -59,6 +66,8 @@ def _connection():
         _conn.execute("PRAGMA journal_mode=WAL")
         _conn.execute("PRAGMA synchronous=NORMAL")
         _conn.execute("PRAGMA foreign_keys=ON")
+        if DEMO:
+            _conn.execute("ATTACH DATABASE ? AS shared", (str(config.REAL_DB_PATH),))
     return _conn
 
 
@@ -75,9 +84,43 @@ def tx():
             raise
 
 
+def _prepare_shared():
+    """Create the real database's tables and default settings, and fold in
+    settings and staff cards that older versions kept only in the demo
+    database (for example, the password the installer saved while demo mode
+    was on)."""
+    real = sqlite3.connect(config.REAL_DB_PATH, timeout=10)
+    try:
+        real.execute("PRAGMA journal_mode=WAL")
+        real.executescript(SCHEMA)
+        demo_path = config.DATA_DIR / "locker-demo.db"
+        if demo_path.exists():
+            real.execute("ATTACH DATABASE ? AS demo", (str(demo_path),))
+            tables = {r[0] for r in real.execute("SELECT name FROM demo.sqlite_master WHERE type='table'")}
+            if "settings" in tables:
+                current = dict(real.execute("SELECT key, value FROM main.settings"))
+                for key, value in real.execute("SELECT key, value FROM demo.settings").fetchall():
+                    cur = current.get(key)
+                    if cur is None or (cur == config.DEFAULT_SETTINGS.get(key) and value != cur):
+                        real.execute("INSERT INTO main.settings(key, value) VALUES (?, ?) "
+                                     "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (key, value))
+                real.execute("DELETE FROM demo.settings")
+            if "staff" in tables:
+                real.execute("INSERT OR IGNORE INTO main.staff(name, card_id, active) "
+                             "SELECT name, card_id, active FROM demo.staff")
+                real.execute("DELETE FROM demo.staff")
+            real.commit()
+            real.execute("DETACH DATABASE demo")
+        for k, v in config.DEFAULT_SETTINGS.items():
+            real.execute("INSERT OR IGNORE INTO settings(key, value) VALUES (?, ?)", (k, v))
+        real.commit()
+    finally:
+        real.close()
+
+
 def init():
     config.DATA_DIR.mkdir(parents=True, exist_ok=True)
-    new_demo = config.DB_PATH != config.REAL_DB_PATH and not config.DB_PATH.exists()
+    _prepare_shared()
     with tx() as c:
         c.executescript(SCHEMA)
         cols = {r["name"] for r in c.execute("PRAGMA table_info(lockers)")}
@@ -89,16 +132,6 @@ def init():
             c.execute("ALTER TABLE lockers ADD COLUMN note TEXT")
         if "pin_enc" not in cols:   # PIN encrypted with this Pi's secret key, for staff display
             c.execute("ALTER TABLE lockers ADD COLUMN pin_enc TEXT")
-        if new_demo and config.REAL_DB_PATH.exists():
-            # Demo data starts with the real admin password, settings and staff
-            # cards, so the same logins work. Lockers and history stay separate.
-            c.execute("ATTACH DATABASE ? AS real", (str(config.REAL_DB_PATH),))
-            c.execute("INSERT OR IGNORE INTO settings SELECT * FROM real.settings")
-            c.execute("INSERT OR IGNORE INTO staff SELECT * FROM real.staff")
-            c.commit()
-            c.execute("DETACH DATABASE real")
-        for k, v in config.DEFAULT_SETTINGS.items():
-            c.execute("INSERT OR IGNORE INTO settings(key, value) VALUES (?, ?)", (k, v))
 
 
 _settings_version = None
@@ -109,9 +142,9 @@ def _fresh_settings():
     e.g. `smartlocker set-password`) has changed the database since."""
     global _settings, _settings_version
     with tx() as c:
-        version = c.execute("PRAGMA data_version").fetchone()[0]
+        version = c.execute(f"PRAGMA {S}.data_version").fetchone()[0]
         if _settings is None or version != _settings_version:
-            _settings = {r["key"]: r["value"] for r in c.execute("SELECT key, value FROM settings")}
+            _settings = {r["key"]: r["value"] for r in c.execute(f"SELECT key, value FROM {S}.settings")}
             _settings_version = version
     return _settings
 
@@ -132,7 +165,7 @@ def all_settings():
 
 def set_setting(key, value):
     with tx() as c:
-        c.execute("INSERT INTO settings(key, value) VALUES (?, ?) "
+        c.execute(f"INSERT INTO {S}.settings(key, value) VALUES (?, ?) "
                   "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (key, str(value)))
         if _settings is not None:
             _settings[key] = str(value)

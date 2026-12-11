@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.2
+
+- **Demo mode now shares the admin password, settings, branding and staff cards with the real system.** Only the lockers and their history are separate.
+- Fix: if demo mode was chosen during install, the installer saved the password, business name and email settings into the demo data only, so switching to real lockers locked you out. Updating recovers them automatically, along with any staff cards added in demo mode.
+
 ## 0.4.1
 
 - Fix: the PN532 card reader was switched off in demo mode. It now works in demo mode too.

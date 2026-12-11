@@ -34,7 +34,7 @@ def main(argv):
         print(f"{argv[1]} set.")
     elif len(argv) == 3 and argv[0] == "add-staff":
         with db.tx() as c:
-            c.execute("INSERT INTO staff(name, card_id) VALUES (?, ?)", (argv[1], argv[2]))
+            c.execute(f"INSERT INTO {db.S}.staff(name, card_id) VALUES (?, ?)", (argv[1], argv[2]))
         print(f"Added {argv[1]}.")
     else:
         print(__doc__)

@@ -371,7 +371,7 @@ def staff_cardreader(_: str = Depends(staff)):
 @app.get("/api/staff/staff")
 def staff_list(_: str = Depends(staff)):
     with db.tx() as c:
-        people = [dict(r) for r in c.execute("SELECT * FROM staff ORDER BY name")]
+        people = [dict(r) for r in c.execute(f"SELECT * FROM {db.S}.staff ORDER BY name")]
     last = svc.last_unknown_card
     return {"staff": people,
             "last_unknown_card": ({"card_id": last[0], "ts": last[1]}
@@ -384,7 +384,7 @@ def staff_add(body: StaffIn, name: str = Depends(staff)):
         raise HTTPException(400, "Name and card are required")
     try:
         with db.tx() as c:
-            c.execute("INSERT INTO staff(name, card_id) VALUES (?, ?)",
+            c.execute(f"INSERT INTO {db.S}.staff(name, card_id) VALUES (?, ?)",
                       (body.name.strip(), body.card_id.strip()))
     except Exception:
         raise HTTPException(400, "That card is already registered")
@@ -396,7 +396,7 @@ def staff_add(body: StaffIn, name: str = Depends(staff)):
 @app.delete("/api/staff/staff/{staff_id}")
 def staff_remove(staff_id: int, name: str = Depends(staff)):
     with db.tx() as c:
-        c.execute("DELETE FROM staff WHERE id=?", (staff_id,))
+        c.execute(f"DELETE FROM {db.S}.staff WHERE id=?", (staff_id,))
     db.log("staff_removed", None, str(staff_id), name)
     return {"ok": True}
 
