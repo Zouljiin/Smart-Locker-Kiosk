@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- Fix: the PN532 card reader was switched off in demo mode. It now works in demo mode too.
+
 ## 0.4.0
 
 - **PN532 staff card reader:** wire a PN532 NFC module to the Pi's I²C pins (drawing in `docs/wiring`) and staff can tap cards on it. USB keyboard-style readers still work.

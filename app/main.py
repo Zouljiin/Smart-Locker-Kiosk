@@ -29,7 +29,7 @@ def _startup():
     svc.start()
     reports.start()
     updates.start()
-    if not config.SIMULATE:
+    if not config.DEV_SIM:      # real Pi: the card reader works in demo mode too
         nfc.reader.start()
 
 
@@ -363,7 +363,7 @@ class StaffIn(BaseModel):
 
 @app.get("/api/staff/cardreader")
 def staff_cardreader(_: str = Depends(staff)):
-    if config.SIMULATE:
+    if config.DEV_SIM:
         return {"state": "sim", "detail": "Simulator: no reader hardware", "firmware": None}
     return nfc.reader.status()
 
