@@ -205,6 +205,23 @@ say "Creating the 'locker' service user"
 id locker &>/dev/null || useradd --system --home "$DATA_DIR" --shell /usr/sbin/nologin locker
 usermod -aG dialout locker          # access to USB serial (locker modules)
 
+say "Turning on I2C for the PN532 staff card reader"
+getent group i2c >/dev/null || groupadd --system i2c
+usermod -aG i2c locker
+echo 'KERNEL=="i2c-[0-9]*", GROUP="i2c", MODE="0660"' > /etc/udev/rules.d/60-smartlocker-i2c.rules
+echo i2c-dev > /etc/modules-load.d/smartlocker-i2c.conf
+I2C_CONFIG=/boot/firmware/config.txt; [[ -f "$I2C_CONFIG" ]] || I2C_CONFIG=/boot/config.txt
+if [[ -f "$I2C_CONFIG" ]] && ! grep -qE '^[[:space:]]*dtparam=i2c_arm=on' "$I2C_CONFIG"; then
+  cp -a "$I2C_CONFIG" "$I2C_CONFIG.bak.$(date +%s)"
+  sed -i -E 's/^[[:space:]]*#?[[:space:]]*dtparam=i2c_arm=(on|off)[[:space:]]*$/dtparam=i2c_arm=on/' "$I2C_CONFIG"
+  grep -qE '^[[:space:]]*dtparam=i2c_arm=on' "$I2C_CONFIG" || \
+    printf '\n[all]\n# I2C for the PN532 staff card reader (added by smartlocker)\ndtparam=i2c_arm=on\n' >> "$I2C_CONFIG"
+  NEED_REBOOT=1
+fi
+command -v dtparam >/dev/null && dtparam i2c_arm=on 2>/dev/null || true   # works now on Pi OS; otherwise after a restart
+modprobe i2c-dev 2>/dev/null || true
+udevadm control --reload 2>/dev/null || true; udevadm trigger --subsystem-match=i2c-dev 2>/dev/null || true
+
 say "Copying the app to $APP_DIR"
 mkdir -p "$APP_DIR" "$DATA_DIR"
 rsync -a --delete --exclude data --exclude '__pycache__' --exclude '.venv' "$SRC_DIR"/ "$APP_DIR"/

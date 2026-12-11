@@ -584,7 +584,7 @@ class Service:
     def staff_by_card(self, card_id):
         card_id = (card_id or "").strip()
         with db.tx() as c:
-            r = c.execute("SELECT * FROM staff WHERE card_id=? AND active=1", (card_id,)).fetchone()
+            r = c.execute("SELECT * FROM staff WHERE card_id=? COLLATE NOCASE AND active=1", (card_id,)).fetchone()
         if not r:
             self.last_unknown_card = (card_id, time.time())
             db.log("rfid_unknown", None, card_id, "kiosk")

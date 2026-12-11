@@ -689,7 +689,7 @@ async function doSwitch(sz){
 }
 
 // ------------------------------------------------------- staff (RFID)
-// USB RFID readers act like keyboards: they "type" the card number and Enter.
+// USB keyboard-style readers "type" the card number and Enter.
 let rfidBuf="", rfidLast=0;
 document.addEventListener("keydown", e=>{
   if (state.screen==="staff" && document.querySelector(".inp.focus") ) return;
@@ -706,6 +706,16 @@ async function rfidLogin(card){
     go("staff"); loadGrid();
   } catch(e){ toast(e.status===403 ? "Card not recognized" : e.message); }
 }
+// PN532 reader on the Pi: the app reads the card; this picks it up.
+let cardBusy=false;
+setInterval(async ()=>{
+  if (cardBusy) return; cardBusy=true;
+  try {
+    const r = await fetch("/api/kiosk/card", {cache:"no-store"});
+    if (r.ok){ const d = await r.json();
+      if (d.card){ lastUse=Date.now(); if ($("saver").classList.contains("on")) wake(); await rfidLogin(d.card); } }
+  } catch(e){} finally { cardBusy=false; }
+}, 400);
 function staffLogout(){ if (state.token) api("/api/auth/logout", {}).catch(()=>{}); state.token=null; go("home"); }
 async function staffCall(path, body, method){
   try { return await api(path, body, method); }

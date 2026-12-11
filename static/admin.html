@@ -158,7 +158,8 @@
   </section>
 
   <section class="tab" id="t-staff">
-    <h2>Staff RFID cards</h2>
+    <h2>Staff cards</h2>
+    <div class="box" id="readerBox"><b>Card reader:</b> <span id="readerStatus" class="muted">checking…</span></div>
     <div class="box">
       <div class="form">
         <label>Name<input id="sname"></label>
@@ -741,6 +742,11 @@ async function flashPort(port){
 
 // --------------------------------------------------------------- staff
 async function loadStaff(){
+  api("/api/staff/cardreader").then(r=>{
+    const msg = {ok:`PN532 found${r.firmware?` (firmware ${esc(r.firmware)})`:""}. Tap a card on the kiosk to test it.`,
+                 sim:esc(r.detail), starting:"Starting…"}[r.state] || esc(r.detail||r.state);
+    $("readerStatus").innerHTML = `<span style="color:${r.state==="ok"?"var(--ok, #2e9e5b)":r.state==="sim"?"inherit":"var(--bad, #e53935)"}">${msg}</span>`;
+  }).catch(()=>{});
   const d=await api("/api/staff/staff");
   $("staffRows").innerHTML = d.staff.length ? d.staff.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.card_id)}</td>
     <td style="text-align:right"><button class="b d" onclick="delStaff(${s.id},'${esc(s.name)}')">Remove</button></td></tr>`).join("")

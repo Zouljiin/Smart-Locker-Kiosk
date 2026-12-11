@@ -209,8 +209,8 @@
 <text x="740" y="720" font-size="13" fill="#1b2330">2. Pins 4 and 6 (red, dashed) power the official touchscreen, so GND goes to pin 9.</text>
 <text x="740" y="744" font-size="13" fill="#1b2330">3. Power the module from 3.3 V (pin 1), not 5 V: it pulls SDA and SCL up to its own</text>
 <text x="758" y="763" font-size="13" fill="#1b2330">supply, and the Pi's pins only take 3.3 V.</text>
-<text x="740" y="787" font-size="13" fill="#1b2330">4. Turn on I²C: sudo raspi-config → Interface Options → I2C. Then run</text>
-<text x="758" y="806" font-size="13" fill="#1b2330">i2cdetect -y 1; the module shows up at address 24.</text>
+<text x="740" y="787" font-size="13" fill="#1b2330">4. The installer turns on I²C; restart the Pi once. Web console → Staff cards</text>
+<text x="758" y="806" font-size="13" fill="#1b2330">then shows "PN532 found" when the wiring is right.</text>
 <text x="740" y="830" font-size="13" fill="#1b2330">5. Keep the wires short (about 30 cm at most). For a longer run, use a USB reader</text>
 <text x="758" y="849" font-size="13" fill="#1b2330">instead (drawing KIOSK-02).</text>
 <text x="740" y="873" font-size="13" fill="#1b2330">6. Reads 13.56 MHz cards and tags (MIFARE, NTAG) at about 3–5 cm. Mount it behind</text>

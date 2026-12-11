@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Red
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import __version__, auth, config, db, flasher, reports, system, updates
+from . import __version__, auth, config, db, flasher, nfc, reports, system, updates
 from .hardware import make_bus
 from .service import LockerError, Service
 
@@ -29,6 +29,8 @@ def _startup():
     svc.start()
     reports.start()
     updates.start()
+    if not config.SIMULATE:
+        nfc.reader.start()
 
 
 @app.exception_handler(LockerError)
@@ -161,6 +163,12 @@ def kiosk_flow(flow_id: str):
     if f.actor != "customer":
         raise HTTPException(404)
     return f.public()
+
+
+@app.get("/api/kiosk/card", dependencies=[Depends(kiosk_only)])
+def kiosk_card():
+    """A card tapped on the PN532 reader, if any (the kiosk screen checks often)."""
+    return {"card": nfc.reader.take()}
 
 
 @app.post("/api/kiosk/rfid", dependencies=[Depends(kiosk_only)])
@@ -351,6 +359,13 @@ def staff_flash(body: FlashIn, name: str = Depends(staff)):
 class StaffIn(BaseModel):
     name: str
     card_id: str
+
+
+@app.get("/api/staff/cardreader")
+def staff_cardreader(_: str = Depends(staff)):
+    if config.SIMULATE:
+        return {"state": "sim", "detail": "Simulator: no reader hardware", "firmware": None}
+    return nfc.reader.status()
 
 
 @app.get("/api/staff/staff")
@@ -646,6 +661,15 @@ def sim_state():
         raise HTTPException(404)
     mods, _ = bus.snapshot()
     return {"modules": mods, "lockers": svc.lockers(include_private=True)}
+
+
+@app.post("/api/sim/card")
+def sim_card(body: CardIn):
+    """Simulator: pretend a card was tapped on the PN532."""
+    if not config.SIMULATE:
+        raise HTTPException(404)
+    nfc.reader.push(body.card.strip().upper())
+    return {"ok": True}
 
 
 @app.post("/api/sim/{uid}")

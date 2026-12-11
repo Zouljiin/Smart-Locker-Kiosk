@@ -33,7 +33,7 @@ under Raspberry Pi OS (Ubuntu Server also works).
 - **Locker actions:** load, retrieve, open, new PIN, set status, zero the scale, enable or disable, resize
 - **Activity log:** drop-offs and pickups, or all activity, for up to a year, with totals, highlighted problems and a CSV download
 - **Monthly email:** last month's log goes out on the 1st as a spreadsheet; the log is kept for 90 days
-- **Staff RFID cards:** add one by tapping it on the kiosk
+- **Staff cards:** add one by tapping it on the kiosk; the reader's status is shown
 - **Locker modules:** auto-detect, one-click setup, blink an LED to identify, flash or update firmware
 - **Branding:** upload your logo (plus an optional light-theme version) and choose primary and secondary colors to theme the kiosk and web console, with a live preview; switch between Branded and Default at any time
 - **Light and dark themes**, or Automatic switching by time of day, for both the kiosk and the web console
@@ -87,7 +87,7 @@ until then the app can be tried with the built-in simulator.
   - no screen at all, using only the web console
 
   The kiosk scales to any resolution, landscape or portrait.
-- **A USB RFID reader** in keyboard mode, for staff cards. Wiring drawings: [docs/wiring](docs/wiring/README.md).
+- **A PN532 NFC module** (13.56 MHz) on the Pi's GPIO pins for staff cards, or a USB keyboard-style RFID reader. Wiring drawings: [docs/wiring](docs/wiring/README.md).
 - **Per locker:** an ESP32 (e.g. D1 mini ESP32), a 12 V electric cabinet latch with a door switch, 4 half-bridge
   load cells with an HX711, and a MOSFET driver.
 - **A powered USB hub** and a 12 V supply for the locks.
@@ -197,9 +197,13 @@ The installer also offers demo mode if your lockers aren't connected yet.
 
 ## 4. Staff RFID cards
 
-Use a **USB RFID reader** that acts as a keyboard ("HID keyboard emulation"). These are
-common, inexpensive, and need no drivers. Plug it into the Pi, then add cards in one of two ways.
-See the [wiring drawings](docs/wiring/README.md) for this reader and for a PN532 module on the Pi's GPIO pins.
+Use either reader:
+
+- **PN532 NFC module** on the Pi's I²C pins: four jumper wires, set its mode switch to I²C. See the [wiring drawing](docs/wiring/README.md).
+  The installer turns on I²C; restart the Pi once afterwards. **Web console → Staff cards** shows whether the reader was found.
+- **USB RFID reader** that acts as a keyboard ("HID keyboard emulation"): just plug it in.
+
+Then add cards in one of two ways:
 
 - **Easiest:** tap the new card on the kiosk. It says "Card not recognized". Then on the admin page, open **Staff cards → Use this card → Add**.
 - **From the command line:** `sudo smartlocker add-staff "Alex" 0012345678`

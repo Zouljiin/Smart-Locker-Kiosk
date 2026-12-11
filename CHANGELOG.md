@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0
+
+- **PN532 staff card reader:** wire a PN532 NFC module to the Pi's I²C pins (drawing in `docs/wiring`) and staff can tap cards on it. USB keyboard-style readers still work.
+- **Installer turns on I²C** and gives the app access to it. After updating, restart the Pi once so the reader is found.
+- **Staff cards tab shows the reader's status:** found (with firmware version), not found (check wiring and the mode switch), or I²C off (restart needed)
+- Card numbers are matched without regard to upper or lower case
+- Wiring drawings for both kinds of staff card reader
+
 ## 0.3.0
 
 Support for more Raspberry Pis and screens.
