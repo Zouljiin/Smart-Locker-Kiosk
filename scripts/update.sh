@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs the latest Smart Locker release from GitHub. Run as root by the
 # smartlocker-update service (started from the admin page), or by hand:
-#   sudo systemctl start smartlocker-update
+#   sudo smartlocker update        (shows progress)
 # Steps: download -> verify SHA-256 -> back up current version -> install ->
 # health check -> roll back automatically if the new version doesn't start.
 set -uo pipefail
@@ -55,7 +55,10 @@ cp -a "$APP_DIR" "$PREV_DIR"
 cp -a "$DATA_DIR/locker.db" "$DATA_DIR/locker.db.pre-update" 2>/dev/null || true
 
 status running "Installing version $TO"
-if ! SMARTLOCKER_UPDATE=1 "$WORK/new/smartlocker/scripts/install.sh" > "$WORK/install.log" 2>&1; then
+# Show each installer step ("==> ...") as it starts; keep the full output for errors.
+SMARTLOCKER_UPDATE=1 "$WORK/new/smartlocker/scripts/install.sh" 2>&1 | tee "$WORK/install.log" \
+  | sed -u -n 's/\x1b\[[0-9;]*m//g; s/^==> \(.*\)/[update]   \1/p'
+if [[ ${PIPESTATUS[0]} -ne 0 ]]; then
   ROLLBACK_REASON="installer failed"
 else
   systemctl restart smartlocker
@@ -63,7 +66,7 @@ else
   OK=0
   for _ in $(seq 1 90); do
     sleep 1
-    curl -fs http://localhost:8000/api/kiosk/info >/dev/null && { OK=1; break; }
+    curl -fs "http://localhost:${LOCKER_PORT:-8000}/api/kiosk/info" >/dev/null && { OK=1; break; }
   done
   [[ $OK == 1 ]] || ROLLBACK_REASON="new version didn't start"
 fi

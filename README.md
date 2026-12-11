@@ -288,7 +288,7 @@ behind, and each one updates only when you click **Update** on the Modules page.
 - **Breaking change** (shown in red): which lockers will be **out of service** after the kiosk update until
   their firmware is updated. Out-of-service lockers aren't offered to customers, PIN pickups are sent to staff,
   and staff mode and the admin page mark them "Needs firmware update". From the command line:
-`sudo systemctl start smartlocker-update`, with progress in `journalctl -u smartlocker-update -f`.
+`sudo smartlocker update` (shows each step as it runs).
 
 ## Useful commands
 

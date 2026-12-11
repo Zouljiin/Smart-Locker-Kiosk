@@ -1,9 +1,38 @@
 #!/usr/bin/env bash
 # Helper commands, e.g.:  sudo smartlocker set-password
 #                         sudo smartlocker add-staff "Alex" 0012345678
+#                         sudo smartlocker update   (install the latest version, with progress)
 #                         sudo smartlocker logs | restart | status
 set -e
 case "${1:-}" in
+  update)
+    [[ $EUID -eq 0 ]] || { echo "Run it with sudo:  sudo smartlocker update"; exit 1; }
+    state(){ systemctl show -p ActiveState --value smartlocker-update; }
+    if [[ "$(state)" == activating ]]; then
+      echo "An update is already running. Showing its progress..."
+    else
+      echo "Updating Smart Locker. This usually takes 2 to 5 minutes; progress is shown below."
+      systemctl start --no-block smartlocker-update
+    fi
+    SINCE=$(date -d '-5 seconds' '+%Y-%m-%d %H:%M:%S')
+    journalctl -u smartlocker-update -f -o cat --since "$SINCE" | sed -u -n -E 's/^\[update\] running: //p; s/^\[update\]   /  /p' &
+    FOLLOW=$!
+    START=$(date +%s); NEXT=20
+    sleep 3
+    while [[ "$(state)" == activating ]]; do
+      sleep 1
+      E=$(( $(date +%s) - START ))
+      if (( E >= NEXT )); then echo "  ...still working ($((E / 60))m $((E % 60))s)"; NEXT=$((NEXT + 20)); fi
+    done
+    sleep 1; kill $FOLLOW 2>/dev/null; wait $FOLLOW 2>/dev/null || true
+    RESULT=$(python3 -c 'import json; d=json.load(open("/var/lib/smartlocker/update-status.json")); print(d["state"]+"|"+d["message"])' 2>/dev/null || echo "unknown|")
+    echo
+    case "${RESULT%%|*}" in
+      done)        echo "Done: ${RESULT#*|}" ;;
+      rolled_back) echo "Update didn't work, so nothing changed: ${RESULT#*|}"; exit 1 ;;
+      failed)      echo "Update failed: ${RESULT#*|}"; exit 1 ;;
+      *)           echo "Finished. Check the web console (Settings → Software updates) for the result." ;;
+    esac ;;
   logs)    exec journalctl -u smartlocker -f ;;
   restart) systemctl restart smartlocker; systemctl restart smartlocker-cage 2>/dev/null || systemctl restart smartlocker-kiosk 2>/dev/null; echo "Restarted." ;;
   status)  systemctl --no-pager status smartlocker ;;

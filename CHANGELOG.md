@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.3
+
+- **`sudo smartlocker update`:** updates from the terminal and shows each step as it runs, a "still working" line every 20 seconds, and the result at the end
+- Updates show each installer step in the log instead of going quiet during the install
+- The update health check uses the configured web port
+
 ## 0.4.2
 
 - **Demo mode now shares the admin password, settings, branding and staff cards with the real system.** Only the lockers and their history are separate.
