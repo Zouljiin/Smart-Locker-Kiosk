@@ -6,6 +6,7 @@
 | [KIOSK-02](kiosk-card-reader-usb.svg) | USB keyboard-mode RFID reader |
 | [KIOSK-03](kiosk-card-reader-pn532-serial.svg) | PN532 NFC module on the Pi's serial pins (**turns off Bluetooth on a Pi 3 or 4**) |
 | [LOCKER-01](locker-scale.svg) | Locker scale: four load cells to the HX711 board |
+| [LOCKER-02](locker-d1mini.svg) | Locker module with a D1 mini: scale, door switch and 12 V lock |
 
 The installer asks which reader you use and sets up only what it needs (Smart Locker Kiosk 0.5.1 or later). Restart the Pi once afterwards.
 To change readers later, run the installer again. **Web console → Staff cards** shows whether the reader was found.
@@ -79,7 +80,7 @@ One set per locker: four 50 kg half-bridge load cells, one under each corner of 
 | Cell 2 black | Cell 3 black |
 | Cell 4 black | Cell 1 black |
 
-HX711 VCC to 3.3 V, GND to GND, and DT and SCK to the locker board (pins in LOCKER-02, coming next).
+HX711 VCC to 3.3 V, GND to GND, and DT and SCK to the locker board (LOCKER-02).
 
 1. Wire colours vary by seller. The centre wire (usually red) reads about 1 kΩ to each of the other two; those two read about 2 kΩ to each other.
 2. Cells 1 and 3 are opposite corners, and so are 2 and 4. Solder and insulate each joint.
@@ -87,3 +88,28 @@ HX711 VCC to 3.3 V, GND to GND, and DT and SCK to the locker board (pins in LOCK
 4. If the weight goes down when you add load, swap A+ and A−.
 5. Each cell sits on its outer frame with the middle free to flex; the floor presses only on the middle.
 6. Keep the HX711 close to the cells and away from the lock's 12 V wires.
+
+## LOCKER-02: locker module with a D1 mini
+
+![Locker module wiring, D1 mini](locker-d1mini.svg)
+
+| D1 mini pin | Connects to |
+|---|---|
+| D0 | Lock's door switch, plus a 10 kΩ resistor up to 3V3 (the other switch wire goes to ground) |
+| D5 | HX711 DT |
+| D6 | HX711 SCK |
+| D7 | MOSFET gate through 220 Ω; 10 kΩ from the gate to ground |
+| 3V3 | HX711 VCC and the door switch's 10 kΩ |
+| G | Ground, shared with the 12 V supply's − |
+| USB | Powered USB hub to the Pi (power and data) |
+| D1, D2 | Free, for an optional card reader later |
+
+Lock: + to +12 V, − to the MOSFET's drain; MOSFET source to ground. A diode (1N5819 or 1N4007) goes across the lock with its striped end on +12 V.
+
+**Parts per locker:** D1 mini and a USB data cable; HX711 and 4 load cells (LOCKER-01); a logic-level N-MOSFET (IRLZ44N, or a module made for 3.3 V boards); a 1N5819 diode; one 220 Ω and two 10 kΩ resistors.
+
+1. The MOSFET must turn fully on from 3.3 V. Common types like the IRF520 don't, and the lock will be weak or won't open.
+2. The 10 kΩ on the gate keeps the lock shut while the D1 mini starts up.
+3. D3, D4 and D8 can stop the D1 mini from starting, so nothing uses them.
+4. Never connect 12 V to the D1 mini.
+5. The locker firmware isn't written yet; if a pin changes, this drawing will be updated to match.

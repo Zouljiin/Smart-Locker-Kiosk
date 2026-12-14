@@ -1,0 +1,194 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1000" viewBox="0 0 1400 1000" font-family="Helvetica, Arial, sans-serif">
+<title>Smart Locker: locker module wiring, D1 mini (ESP8266)</title>
+<defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#eef1f5"/></pattern></defs>
+<rect width="1400" height="1000" fill="#fff"/><rect x="20" y="20" width="1360" height="960" fill="url(#grid)" stroke="#1b2330" stroke-width="2"/>
+<text x="50" y="68" font-size="30" fill="#1b2330" text-anchor="start" font-weight="700">Locker module: D1 mini wiring</text>
+<text x="50" y="96" font-size="16" fill="#5b6676" text-anchor="start">One per locker: a D1 mini (ESP8266) reads the scale and door switch and drives the 12 V lock. USB to the Pi carries power and data.</text>
+<rect x="640" y="180" width="180" height="330" rx="10" fill="#1565c0" stroke="#0d3c78" stroke-width="2"/>
+<rect x="680" y="188" width="100" height="22" rx="3" fill="#0d3c78"/>
+<text x="730.0" y="203" font-size="10" fill="#bcd3f0" text-anchor="middle">antenna</text>
+<rect x="695" y="290" width="70" height="80" rx="4" fill="#c9ced4" stroke="#5f6870"/>
+<text x="730" y="334" font-size="10" fill="#1b2330" text-anchor="middle">ESP8266</text>
+<text x="730.0" y="405" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="700">D1 mini</text>
+<rect x="708.0" y="504" width="44" height="22" rx="3" fill="#c9ced4" stroke="#5f6870"/>
+<circle cx="662" cy="230" r="6" fill="#5c87c2" stroke="#0d3c78"/>
+<text x="674" y="234" font-size="12" fill="#a9c1e3" text-anchor="start">RST</text>
+<circle cx="798" cy="230" r="6" fill="#5c87c2" stroke="#0d3c78"/>
+<text x="786" y="234" font-size="12" fill="#a9c1e3" text-anchor="end">TX</text>
+<circle cx="662" cy="264" r="6" fill="#5c87c2" stroke="#0d3c78"/>
+<text x="674" y="268" font-size="12" fill="#a9c1e3" text-anchor="start">A0</text>
+<circle cx="798" cy="264" r="6" fill="#5c87c2" stroke="#0d3c78"/>
+<text x="786" y="268" font-size="12" fill="#a9c1e3" text-anchor="end">RX</text>
+<circle cx="662" cy="298" r="6" fill="#f2c94c" stroke="#0d3c78"/>
+<text x="674" y="302" font-size="12" fill="#ffffff" text-anchor="start" font-weight="700">D0</text>
+<circle cx="798" cy="298" r="6" fill="#5c87c2" stroke="#0d3c78"/>
+<text x="786" y="302" font-size="12" fill="#a9c1e3" text-anchor="end">D1</text>
+<circle cx="662" cy="332" r="6" fill="#f2c94c" stroke="#0d3c78"/>
+<text x="674" y="336" font-size="12" fill="#ffffff" text-anchor="start" font-weight="700">D5</text>
+<circle cx="798" cy="332" r="6" fill="#5c87c2" stroke="#0d3c78"/>
+<text x="786" y="336" font-size="12" fill="#a9c1e3" text-anchor="end">D2</text>
+<circle cx="662" cy="366" r="6" fill="#f2c94c" stroke="#0d3c78"/>
+<text x="674" y="370" font-size="12" fill="#ffffff" text-anchor="start" font-weight="700">D6</text>
+<circle cx="798" cy="366" r="6" fill="#5c87c2" stroke="#0d3c78"/>
+<text x="786" y="370" font-size="12" fill="#a9c1e3" text-anchor="end">D3</text>
+<circle cx="662" cy="400" r="6" fill="#f2c94c" stroke="#0d3c78"/>
+<text x="674" y="404" font-size="12" fill="#ffffff" text-anchor="start" font-weight="700">D7</text>
+<circle cx="798" cy="400" r="6" fill="#5c87c2" stroke="#0d3c78"/>
+<text x="786" y="404" font-size="12" fill="#a9c1e3" text-anchor="end">D4</text>
+<circle cx="662" cy="434" r="6" fill="#5c87c2" stroke="#0d3c78"/>
+<text x="674" y="438" font-size="12" fill="#a9c1e3" text-anchor="start">D8</text>
+<circle cx="798" cy="434" r="6" fill="#f2c94c" stroke="#0d3c78"/>
+<text x="786" y="438" font-size="12" fill="#ffffff" text-anchor="end" font-weight="700">G</text>
+<circle cx="662" cy="468" r="6" fill="#f2c94c" stroke="#0d3c78"/>
+<text x="674" y="472" font-size="12" fill="#ffffff" text-anchor="start" font-weight="700">3V3</text>
+<circle cx="798" cy="468" r="6" fill="#5c87c2" stroke="#0d3c78"/>
+<text x="786" y="472" font-size="12" fill="#a9c1e3" text-anchor="end">5V</text>
+<path d="M730.0 526 V600" fill="none" stroke="#1b2330" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="730.0" y="620" font-size="13" fill="#1b2330" text-anchor="middle" font-weight="700">USB cable to the powered USB hub</text>
+<text x="730.0" y="638" font-size="12" fill="#5b6676" text-anchor="middle">(power and data to the Pi)</text>
+<path d="M798 434 H838" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M838 434 V444" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M826 444 H850 M830 449 H846 M834 454 H842" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M662 468 H620" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="587.5" y="458" width="32.5" height="20" rx="4" fill="#ffffff" stroke="#1e5bd8" stroke-width="2"/>
+<text x="603.75" y="472" font-size="11" fill="#1e5bd8" text-anchor="middle" font-weight="700">3V3</text>
+<rect x="70" y="200" width="170" height="410" rx="10" fill="#f4f6f9" stroke="#8a94a3" stroke-width="2"/>
+<text x="155" y="224" font-size="14" fill="#1b2330" text-anchor="middle" font-weight="700">Solenoid lock</text>
+<text x="155" y="241" font-size="11" fill="#5b6676" text-anchor="middle">12 V, fail-secure</text>
+<text x="155" y="270" font-size="11" fill="#5b6676" text-anchor="middle">door switch</text>
+<path d="M240 298 H190 M240 340 H190 M190 340 V330" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M190 298 V308" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M190 330 L172 306" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="190" cy="330" r="3" fill="#1b2330"/><circle cx="190" cy="308" r="3" fill="#1b2330"/>
+<text x="155" y="430" font-size="11" fill="#5b6676" text-anchor="middle">lock coil</text>
+<path d="M240 450 H170 V466 M240 560 H170 V544" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M170 466.0 a 9.75 9.75 0 0 0 0 19.5" fill="none" stroke="#1b2330" stroke-width="2.5"/>
+<path d="M170 485.5 a 9.75 9.75 0 0 0 0 19.5" fill="none" stroke="#1b2330" stroke-width="2.5"/>
+<path d="M170 505.0 a 9.75 9.75 0 0 0 0 19.5" fill="none" stroke="#1b2330" stroke-width="2.5"/>
+<path d="M170 524.5 a 9.75 9.75 0 0 0 0 19.5" fill="none" stroke="#1b2330" stroke-width="2.5"/>
+<text x="252" y="444" font-size="13" fill="#1b2330" text-anchor="start">−</text>
+<text x="252" y="577" font-size="13" fill="#1b2330" text-anchor="start">+</text>
+<path d="M240 298 H662" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="560" cy="298" r="4.5" fill="#1b2330"/>
+<path d="M560 236 V253.0 M560 281.0 V298" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="554" y="253.0" width="12" height="28" fill="#fff" stroke="#1b2330" stroke-width="2"/>
+<text x="572" y="271.0" font-size="11" fill="#1b2330" text-anchor="start">10 kΩ</text>
+<path d="M560 236 V224" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="560" y="204" width="32.5" height="20" rx="4" fill="#ffffff" stroke="#1e5bd8" stroke-width="2"/>
+<text x="576.25" y="218" font-size="11" fill="#1e5bd8" text-anchor="middle" font-weight="700">3V3</text>
+<rect x="558" y="204" width="0" height="0"/>
+<path d="M240 340 H262 V352" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M262 352 V362" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M250 362 H274 M254 367 H270 M258 372 H266" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="380" y="320" width="150" height="70" rx="6" fill="#1f7a3a" stroke="#14532a" stroke-width="2"/>
+<text x="455" y="360" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="700">HX711</text>
+<text x="522" y="336" font-size="11" fill="#ffffff" text-anchor="end">DT</text>
+<path d="M530 332 H662" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="522" y="370" font-size="11" fill="#ffffff" text-anchor="end">SCK</text>
+<path d="M530 366 H662" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="388" y="336" font-size="11" fill="#ffffff" text-anchor="start">VCC</text>
+<path d="M380 332 H360" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="327.5" y="322" width="32.5" height="20" rx="4" fill="#ffffff" stroke="#1e5bd8" stroke-width="2"/>
+<text x="343.75" y="336" font-size="11" fill="#1e5bd8" text-anchor="middle" font-weight="700">3V3</text>
+<text x="388" y="370" font-size="11" fill="#ffffff" text-anchor="start">GND</text>
+<path d="M380 366 H320" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M320 366 V376" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M308 376 H332 M312 381 H328 M316 386 H324" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="455" y="312" font-size="11" fill="#5b6676" text-anchor="middle">load cells: see LOCKER-01</text>
+<path d="M662 400 H638" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M580 400 H595.0 M623.0 400 H638" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="595.0" y="394" width="28" height="12" fill="#fff" stroke="#1b2330" stroke-width="2"/>
+<text x="609.0" y="388" font-size="11" fill="#1b2330" text-anchor="middle">220 Ω</text>
+<path d="M580 400 H565 V500 H500" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="530" cy="500" r="4.5" fill="#1b2330"/>
+<path d="M530 500 V514.0 M530 542.0 V556" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="524" y="514.0" width="12" height="28" fill="#fff" stroke="#1b2330" stroke-width="2"/>
+<text x="540" y="532.0" font-size="11" fill="#1b2330" text-anchor="start">10 kΩ</text>
+<path d="M530 556 V566" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M518 566 H542 M522 571 H538 M526 576 H534" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M500 500 H492 M492 478 V522" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M482 476 V488 M482 494 V506 M482 512 V524" fill="none" stroke="#1b2330" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M482 482 H470 V450 M482 518 H470 V560 M482 500 H470 V518" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M482 500 l9 -5 v10 z" fill="#1b2330"/>
+<text x="488" y="446" font-size="11" fill="#1b2330" text-anchor="start">MOSFET</text>
+<text x="488" y="460" font-size="10" fill="#5b6676" text-anchor="start">(logic-level N)</text>
+<text x="462" y="466" font-size="11" fill="#5b6676" text-anchor="end">D</text>
+<text x="462" y="550" font-size="11" fill="#5b6676" text-anchor="end">S</text>
+<text x="504" y="492" font-size="10" fill="#5b6676" text-anchor="start">G</text>
+<path d="M470 560 V570" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M458 570 H482 M462 575 H478 M466 580 H474" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M470 450 H240" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="300" cy="450" r="4.5" fill="#1b2330"/>
+<path d="M240 560 H300 V600" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="300" cy="560" r="4.5" fill="#1b2330"/>
+<path d="M300 600 H330" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="330" y="590" width="47.5" height="20" rx="4" fill="#ffffff" stroke="#d32f2f" stroke-width="2"/>
+<text x="353.75" y="604" font-size="11" fill="#d32f2f" text-anchor="middle" font-weight="700">+12 V</text>
+<path d="M300 450 V490 M300 520 V560" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M288 490 H312 L300 516 Z" fill="#ffffff" stroke="#1b2330" stroke-width="2.5"/>
+<path d="M288 518 H312" fill="none" stroke="#1b2330" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="318" y="500" font-size="11" fill="#1b2330" text-anchor="start">diode</text>
+<text x="318" y="514" font-size="10" fill="#5b6676" text-anchor="start">1N5819</text>
+<rect x="70" y="680" width="200" height="74" rx="8" fill="#f4f6f9" stroke="#8a94a3" stroke-width="2"/>
+<text x="170" y="704" font-size="14" fill="#1b2330" text-anchor="middle" font-weight="700">12 V supply</text>
+<text x="170" y="722" font-size="11" fill="#5b6676" text-anchor="middle">for the locks, 2 A or more</text>
+<path d="M270 700 H300" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="300" y="690" width="47.5" height="20" rx="4" fill="#ffffff" stroke="#d32f2f" stroke-width="2"/>
+<text x="323.75" y="704" font-size="11" fill="#d32f2f" text-anchor="middle" font-weight="700">+12 V</text>
+<path d="M270 736 H300 V744" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M300 744 V754" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M288 754 H312 M292 759 H308 M296 764 H304" fill="none" stroke="#1b2330" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="70" y="790" font-size="12" fill="#5b6676" text-anchor="start">Every ⏚ is one shared ground: the 12 V supply's −, the HX711,</text>
+<text x="70" y="806" font-size="12" fill="#5b6676" text-anchor="start">the MOSFET and the D1 mini's G all connect together.</text>
+<text x="70" y="826" font-size="12" fill="#5b6676" text-anchor="start">Tags with the same name (3V3, +12 V) are the same wire.</text>
+<text x="880" y="160" font-size="16" fill="#1b2330" text-anchor="start" font-weight="700">D1 mini pins</text>
+<rect x="880" y="170" width="470" height="28" fill="#1b2330"/>
+<text x="892" y="189" font-size="12" fill="#fff" text-anchor="start" font-weight="700">Pin</text>
+<text x="960" y="189" font-size="12" fill="#fff" text-anchor="start" font-weight="700">Connects to</text>
+<rect x="880" y="198" width="470" height="25" fill="#f4f6f9" stroke="#e1e6ee"/>
+<text x="892" y="215" font-size="12" fill="#1b2330" text-anchor="start" font-weight="700">D0</text>
+<text x="960" y="215" font-size="12" fill="#1b2330" text-anchor="start">Lock's door switch, plus 10 kΩ up to 3V3</text>
+<rect x="880" y="223" width="470" height="25" fill="#fff" stroke="#e1e6ee"/>
+<text x="892" y="240" font-size="12" fill="#1b2330" text-anchor="start" font-weight="700">D5</text>
+<text x="960" y="240" font-size="12" fill="#1b2330" text-anchor="start">HX711 DT</text>
+<rect x="880" y="248" width="470" height="25" fill="#f4f6f9" stroke="#e1e6ee"/>
+<text x="892" y="265" font-size="12" fill="#1b2330" text-anchor="start" font-weight="700">D6</text>
+<text x="960" y="265" font-size="12" fill="#1b2330" text-anchor="start">HX711 SCK</text>
+<rect x="880" y="273" width="470" height="25" fill="#fff" stroke="#e1e6ee"/>
+<text x="892" y="290" font-size="12" fill="#1b2330" text-anchor="start" font-weight="700">D7</text>
+<text x="960" y="290" font-size="12" fill="#1b2330" text-anchor="start">MOSFET gate through 220 Ω; 10 kΩ gate to ground</text>
+<rect x="880" y="298" width="470" height="25" fill="#f4f6f9" stroke="#e1e6ee"/>
+<text x="892" y="315" font-size="12" fill="#1b2330" text-anchor="start" font-weight="700">3V3</text>
+<text x="960" y="315" font-size="12" fill="#1b2330" text-anchor="start">HX711 VCC and the door switch's 10 kΩ</text>
+<rect x="880" y="323" width="470" height="25" fill="#fff" stroke="#e1e6ee"/>
+<text x="892" y="340" font-size="12" fill="#1b2330" text-anchor="start" font-weight="700">G</text>
+<text x="960" y="340" font-size="12" fill="#1b2330" text-anchor="start">Ground (shared with the 12 V supply)</text>
+<rect x="880" y="348" width="470" height="25" fill="#f4f6f9" stroke="#e1e6ee"/>
+<text x="892" y="365" font-size="12" fill="#1b2330" text-anchor="start" font-weight="700">USB</text>
+<text x="960" y="365" font-size="12" fill="#1b2330" text-anchor="start">Powered USB hub to the Pi</text>
+<rect x="880" y="373" width="470" height="25" fill="#fff" stroke="#e1e6ee"/>
+<text x="892" y="390" font-size="12" fill="#1b2330" text-anchor="start" font-weight="700">D1, D2</text>
+<text x="960" y="390" font-size="12" fill="#1b2330" text-anchor="start">Free (optional card reader later)</text>
+<text x="880" y="434" font-size="16" fill="#1b2330" text-anchor="start" font-weight="700">Parts per locker</text>
+<text x="880" y="458" font-size="12.5" fill="#1b2330" text-anchor="start">•  D1 mini (ESP8266) and a USB data cable</text>
+<text x="880" y="477" font-size="12.5" fill="#1b2330" text-anchor="start">•  HX711 board and 4 load cells (LOCKER-01)</text>
+<text x="880" y="496" font-size="12.5" fill="#1b2330" text-anchor="start">•  Logic-level N-MOSFET: IRLZ44N, or a module made for 3.3 V boards</text>
+<text x="880" y="515" font-size="12.5" fill="#1b2330" text-anchor="start">•  Diode: 1N5819 (or 1N4007)</text>
+<text x="880" y="534" font-size="12.5" fill="#1b2330" text-anchor="start">•  Resistors: one 220 Ω, two 10 kΩ</text>
+<text x="760" y="710" font-size="16" fill="#1b2330" text-anchor="start" font-weight="700">Notes</text>
+<text x="760" y="734" font-size="12.5" fill="#1b2330" text-anchor="start">1. The MOSFET must turn fully on from 3.3 V. Common non-logic types like the</text>
+<text x="778" y="751" font-size="12.5" fill="#1b2330" text-anchor="start">IRF520 don't, and the lock will be weak or won't open.</text>
+<text x="760" y="771" font-size="12.5" fill="#1b2330" text-anchor="start">2. The 10 kΩ on the MOSFET's gate keeps the lock shut while the D1 mini starts up.</text>
+<text x="760" y="791" font-size="12.5" fill="#1b2330" text-anchor="start">3. The diode protects the MOSFET when the lock switches off. Its striped end</text>
+<text x="778" y="808" font-size="12.5" fill="#1b2330" text-anchor="start">goes to +12 V.</text>
+<text x="760" y="828" font-size="12.5" fill="#1b2330" text-anchor="start">4. D3, D4 and D8 can stop the D1 mini from starting, so nothing uses them.</text>
+<text x="760" y="848" font-size="12.5" fill="#1b2330" text-anchor="start">5. Never connect 12 V to the D1 mini. Only the lock and MOSFET carry it.</text>
+<text x="760" y="868" font-size="12.5" fill="#1b2330" text-anchor="start">6. Pins may change when the locker firmware is written; this drawing will match it.</text>
+<g transform="translate(50,905)">
+<rect width="670" height="62" fill="#fff" stroke="#1b2330" stroke-width="1.5"/><line x1="300" y1="0" x2="300" y2="62" stroke="#1b2330"/><line x1="480" y1="0" x2="480" y2="62" stroke="#1b2330"/><line x1="300" y1="31" x2="670" y2="31" stroke="#1b2330"/>
+<text x="14" y="26" font-size="15" font-weight="700" fill="#1b2330">Smart Locker Kiosk</text><text x="14" y="48" font-size="12" fill="#5b6676">github.com/Zouljiin/Smart-Locker-Kiosk</text>
+<text x="312" y="21" font-size="10" fill="#5b6676">DRAWING</text><text x="372" y="22" font-size="12" font-weight="700" fill="#1b2330">LOCKER-02</text>
+<text x="492" y="21" font-size="10" fill="#5b6676">REV</text><text x="530" y="22" font-size="12" font-weight="700" fill="#1b2330">A</text>
+<text x="312" y="52" font-size="10" fill="#5b6676">DATE</text><text x="360" y="53" font-size="12" fill="#1b2330">2026-12-14</text>
+<text x="492" y="52" font-size="10" fill="#5b6676">LICENSE</text><text x="550" y="53" font-size="12" fill="#1b2330">GPL-3.0</text>
+</g></svg>
