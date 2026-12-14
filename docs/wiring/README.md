@@ -80,7 +80,7 @@ One set per locker: four 50 kg half-bridge load cells, one under each corner of 
 | Cell 2 black | Cell 3 black |
 | Cell 4 black | Cell 1 black |
 
-HX711 VCC to 3.3 V, GND to GND, and DT and SCK to the locker board (LOCKER-02).
+The HX711's four board pins are together on one end, in the order GND, DT, SCK, VCC: GND to the ground junction, DT to D5, SCK to D6, VCC to 3V3 (LOCKER-02).
 
 1. Wire colours vary by seller. The centre wire (usually red) reads about 1 kΩ to each of the other two; those two read about 2 kΩ to each other.
 2. Cells 1 and 3 are opposite corners, and so are 2 and 4. Solder and insulate each joint.
@@ -93,23 +93,22 @@ HX711 VCC to 3.3 V, GND to GND, and DT and SCK to the locker board (LOCKER-02).
 
 ![Locker module wiring, D1 mini](locker-d1mini.svg)
 
-| D1 mini pin | Connects to |
+| D1 mini pin | Goes to |
 |---|---|
-| D0 | Lock's door switch, plus a 10 kΩ resistor up to 3V3 (the other switch wire goes to ground) |
 | D5 | HX711 DT |
 | D6 | HX711 SCK |
-| D7 | MOSFET gate through 220 Ω; 10 kΩ from the gate to ground |
-| 3V3 | HX711 VCC and the door switch's 10 kΩ |
-| G | Ground, shared with the 12 V supply's − |
+| 3V3 | HX711 VCC |
+| D1 | Lock's door switch (the other switch wire goes to the ground junction) |
+| D2 | MOSFET module PWM |
+| G | Ground junction, together with the HX711 GND, the MOSFET module GND and the door switch |
 | USB | Powered USB hub to the Pi (power and data) |
-| D1, D2 | Free, for an optional card reader later |
 
-Lock: + to +12 V, − to the MOSFET's drain; MOSFET source to ground. A diode (1N5819 or 1N4007) goes across the lock with its striped end on +12 V.
+Lock to the MOSFET module's OUT+ and OUT−; 12 V supply to its VIN+ and VIN−.
 
-**Parts per locker:** D1 mini and a USB data cable; HX711 and 4 load cells (LOCKER-01); a logic-level N-MOSFET (IRLZ44N, or a module made for 3.3 V boards); a 1N5819 diode; one 220 Ω and two 10 kΩ resistors.
+**Parts per locker:** D1 mini and a USB data cable; HX711 and 4 load cells (LOCKER-01); an optoisolated MOSFET module that switches from 3.3 V (D4184 type); a 1N5819 diode; a lever nut or terminal block for the ground junction.
 
-1. The MOSFET must turn fully on from 3.3 V. Common types like the IRF520 don't, and the lock will be weak or won't open.
-2. The 10 kΩ on the gate keeps the lock shut while the D1 mini starts up.
-3. D3, D4 and D8 can stop the D1 mini from starting, so nothing uses them.
-4. Never connect 12 V to the D1 mini.
+1. The MOSFET module is optoisolated: its PWM and GND go to the D1 mini only, and the 12 V side never connects to the D1 mini.
+2. Put the diode across the lock's two wires, striped end on lock +. It protects the module when the lock switches off.
+3. D1 has a built-in pull-up, so the door switch needs no resistor.
+4. D3, D4 and D8 can stop the D1 mini from starting, so nothing uses them.
 5. The locker firmware isn't written yet; if a pin changes, this drawing will be updated to match.

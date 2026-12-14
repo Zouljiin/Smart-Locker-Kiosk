@@ -60,38 +60,38 @@
 <circle cx="832" cy="396" r="5" fill="#e8e2d0" stroke="#14532a"/>
 <text x="844" y="400" font-size="11" fill="#ffffff" text-anchor="start">A+</text>
 <circle cx="832" cy="418" r="5" fill="#e8e2d0" stroke="#14532a"/>
-<text x="844" y="422" font-size="11" fill="#ffffff" text-anchor="start">B−</text>
-<text x="844" y="436" font-size="11" fill="#d9f2e1" text-anchor="start">B+</text>
-<text x="876" y="428" font-size="9" fill="#d9f2e1" text-anchor="start">B± not used</text>
+<text x="844" y="422" font-size="11" fill="#9fd1b0" text-anchor="start">B− (not used)</text>
+<circle cx="832" cy="436" r="5" fill="#e8e2d0" stroke="#14532a"/>
+<text x="844" y="440" font-size="11" fill="#9fd1b0" text-anchor="start">B+ (not used)</text>
 <circle cx="998" cy="330" r="5" fill="#e8e2d0" stroke="#14532a"/>
-<text x="986" y="334" font-size="11" fill="#ffffff" text-anchor="end">VCC</text>
-<path d="M1004 330 H1160" fill="none" stroke="#143f96" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M1004 330 H1160" fill="none" stroke="#1e5bd8" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="986" y="334" font-size="11" fill="#ffffff" text-anchor="end">GND</text>
+<path d="M1004 330 H1160" fill="none" stroke="#000000" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1004 330 H1160" fill="none" stroke="#2b2f36" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
 <circle cx="998" cy="352" r="5" fill="#e8e2d0" stroke="#14532a"/>
-<text x="986" y="356" font-size="11" fill="#ffffff" text-anchor="end">GND</text>
-<path d="M1004 352 H1160" fill="none" stroke="#1d6b3c" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M1004 352 H1160" fill="none" stroke="#2e9e5b" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="986" y="356" font-size="11" fill="#ffffff" text-anchor="end">DT</text>
+<path d="M1004 352 H1160" fill="none" stroke="#552a8a" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1004 352 H1160" fill="none" stroke="#7b3fc4" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
 <circle cx="998" cy="374" r="5" fill="#e8e2d0" stroke="#14532a"/>
-<text x="986" y="378" font-size="11" fill="#ffffff" text-anchor="end">DT</text>
-<path d="M1004 374 H1160" fill="none" stroke="#552a8a" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M1004 374 H1160" fill="none" stroke="#7b3fc4" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="986" y="378" font-size="11" fill="#ffffff" text-anchor="end">SCK</text>
+<path d="M1004 374 H1160" fill="none" stroke="#8a94a3" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1004 374 H1160" fill="none" stroke="#ffffff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
 <circle cx="998" cy="396" r="5" fill="#e8e2d0" stroke="#14532a"/>
-<text x="986" y="400" font-size="11" fill="#ffffff" text-anchor="end">SCK</text>
-<path d="M1004 396 H1160" fill="none" stroke="#8a94a3" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M1004 396 H1160" fill="none" stroke="#ffffff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="986" y="400" font-size="11" fill="#ffffff" text-anchor="end">VCC</text>
+<path d="M1004 396 H1160" fill="none" stroke="#143f96" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1004 396 H1160" fill="none" stroke="#1e5bd8" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
 <text x="915" y="462" font-size="13" fill="#5b6676" text-anchor="middle">HX711 load cell amplifier</text>
 <rect x="1160" y="290" width="180" height="150" rx="8" fill="#ffffff" stroke="#8a94a3" stroke-width="2" stroke-dasharray="6 4"/>
-<text x="1250" y="314" font-size="14" fill="#1b2330" text-anchor="middle" font-weight="700">Locker board</text>
-<rect x="1160" y="323" width="12" height="14" fill="#1e5bd8" stroke="#143f96"/>
-<text x="1180" y="334" font-size="12" fill="#1b2330" text-anchor="start">3.3 V</text>
-<rect x="1160" y="345" width="12" height="14" fill="#2e9e5b" stroke="#1d6b3c"/>
-<text x="1180" y="356" font-size="12" fill="#1b2330" text-anchor="start">GND</text>
-<rect x="1160" y="367" width="12" height="14" fill="#7b3fc4" stroke="#552a8a"/>
-<text x="1180" y="378" font-size="12" fill="#1b2330" text-anchor="start">data pin</text>
-<rect x="1160" y="389" width="12" height="14" fill="#ffffff" stroke="#8a94a3"/>
-<text x="1180" y="400" font-size="12" fill="#1b2330" text-anchor="start">clock pin</text>
-<text x="1250" y="462" font-size="12" fill="#5b6676" text-anchor="middle">ESP32 or D1 mini: pins</text>
-<text x="1250" y="478" font-size="12" fill="#5b6676" text-anchor="middle">shown in LOCKER-02</text>
+<text x="1250" y="314" font-size="14" fill="#1b2330" text-anchor="middle" font-weight="700">D1 mini</text>
+<rect x="1160" y="323" width="12" height="14" fill="#2b2f36" stroke="#000000"/>
+<text x="1180" y="334" font-size="12" fill="#1b2330" text-anchor="start">GND</text>
+<rect x="1160" y="345" width="12" height="14" fill="#7b3fc4" stroke="#552a8a"/>
+<text x="1180" y="356" font-size="12" fill="#1b2330" text-anchor="start">D5</text>
+<rect x="1160" y="367" width="12" height="14" fill="#ffffff" stroke="#8a94a3"/>
+<text x="1180" y="378" font-size="12" fill="#1b2330" text-anchor="start">D6</text>
+<rect x="1160" y="389" width="12" height="14" fill="#1e5bd8" stroke="#143f96"/>
+<text x="1180" y="400" font-size="12" fill="#1b2330" text-anchor="start">3V3</text>
+<text x="1250" y="462" font-size="12" fill="#5b6676" text-anchor="middle">Full board wiring:</text>
+<text x="1250" y="478" font-size="12" fill="#5b6676" text-anchor="middle">LOCKER-02</text>
 <rect x="900" y="520" width="440" height="230" rx="8" fill="#fff" stroke="#c7ceda"/>
 <text x="916" y="544" font-size="13" fill="#1b2330" text-anchor="start" font-weight="700">How the four cells make one bridge</text>
 <line x1="1040" y1="579" x2="1106" y2="645" stroke="#1b2330" stroke-width="2"/>
@@ -151,37 +151,38 @@
 <rect x="50" y="866" width="400" height="24" fill="#ffffff" stroke="#e1e6ee"/>
 <text x="62" y="882" font-size="12" fill="#1b2330" text-anchor="start">Cell 4 black</text>
 <text x="220" y="882" font-size="12" fill="#1b2330" text-anchor="start">Cell 1 black</text>
-<text x="470" y="660" font-size="16" fill="#1b2330" text-anchor="start" font-weight="700">HX711 to locker board</text>
+<text x="470" y="660" font-size="16" fill="#1b2330" text-anchor="start" font-weight="700">HX711 to D1 mini</text>
 <rect x="470" y="670" width="250" height="28" fill="#1b2330"/>
 <text x="482" y="689" font-size="12" fill="#ffffff" text-anchor="start" font-weight="700">HX711</text>
-<text x="580" y="689" font-size="12" fill="#ffffff" text-anchor="start" font-weight="700">Board</text>
+<text x="550" y="689" font-size="12" fill="#ffffff" text-anchor="start" font-weight="700">D1 mini</text>
 <rect x="470" y="698" width="250" height="24" fill="#f4f6f9" stroke="#e1e6ee"/>
-<text x="482" y="714" font-size="12" fill="#1b2330" text-anchor="start">VCC</text>
-<text x="580" y="714" font-size="12" fill="#1b2330" text-anchor="start">3.3 V</text>
+<text x="482" y="714" font-size="12" fill="#1b2330" text-anchor="start">GND</text>
+<text x="550" y="714" font-size="12" fill="#1b2330" text-anchor="start">G (via the ground junction)</text>
 <rect x="470" y="722" width="250" height="24" fill="#ffffff" stroke="#e1e6ee"/>
-<text x="482" y="738" font-size="12" fill="#1b2330" text-anchor="start">GND</text>
-<text x="580" y="738" font-size="12" fill="#1b2330" text-anchor="start">GND</text>
+<text x="482" y="738" font-size="12" fill="#1b2330" text-anchor="start">DT</text>
+<text x="550" y="738" font-size="12" fill="#1b2330" text-anchor="start">D5</text>
 <rect x="470" y="746" width="250" height="24" fill="#f4f6f9" stroke="#e1e6ee"/>
-<text x="482" y="762" font-size="12" fill="#1b2330" text-anchor="start">DT</text>
-<text x="580" y="762" font-size="12" fill="#1b2330" text-anchor="start">data pin</text>
+<text x="482" y="762" font-size="12" fill="#1b2330" text-anchor="start">SCK</text>
+<text x="550" y="762" font-size="12" fill="#1b2330" text-anchor="start">D6</text>
 <rect x="470" y="770" width="250" height="24" fill="#ffffff" stroke="#e1e6ee"/>
-<text x="482" y="786" font-size="12" fill="#1b2330" text-anchor="start">SCK</text>
-<text x="580" y="786" font-size="12" fill="#1b2330" text-anchor="start">clock pin</text>
-<text x="760" y="780" font-size="16" fill="#1b2330" text-anchor="start" font-weight="700">Notes</text>
-<text x="760" y="804" font-size="12.5" fill="#1b2330" text-anchor="start">1. Wire colours vary by seller. The centre wire (usually red) reads about 1 kΩ to</text>
-<text x="778" y="821" font-size="12.5" fill="#1b2330" text-anchor="start">each of the other two; those two read about 2 kΩ to each other.</text>
-<text x="760" y="841" font-size="12.5" fill="#1b2330" text-anchor="start">2. Cells 1 and 3 are opposite corners, and so are 2 and 4. Solder and insulate</text>
-<text x="778" y="858" font-size="12.5" fill="#1b2330" text-anchor="start">each joint (heat-shrink).</text>
-<text x="760" y="878" font-size="12.5" fill="#1b2330" text-anchor="start">3. Power the HX711 from 3.3 V so its DT and SCK signals are safe for the board.</text>
-<text x="760" y="898" font-size="12.5" fill="#1b2330" text-anchor="start">4. If the weight goes down when you add load, swap the A+ and A− wires.</text>
-<text x="760" y="918" font-size="12.5" fill="#1b2330" text-anchor="start">5. Each cell sits on its outer frame with the middle free to flex; the floor</text>
-<text x="778" y="935" font-size="12.5" fill="#1b2330" text-anchor="start">presses only on the middle. Leave a few mm under each centre.</text>
-<text x="760" y="955" font-size="12.5" fill="#1b2330" text-anchor="start">6. Keep the HX711 close to the cells and away from the lock's 12 V wires.</text>
+<text x="482" y="786" font-size="12" fill="#1b2330" text-anchor="start">VCC</text>
+<text x="550" y="786" font-size="12" fill="#1b2330" text-anchor="start">3V3</text>
+<text x="760" y="772" font-size="16" fill="#1b2330" text-anchor="start" font-weight="700">Notes</text>
+<text x="760" y="796" font-size="12.5" fill="#1b2330" text-anchor="start">1. Wire colours vary by seller. The centre wire (usually red) reads about 1 kΩ to</text>
+<text x="778" y="813" font-size="12.5" fill="#1b2330" text-anchor="start">each of the other two; those two read about 2 kΩ to each other.</text>
+<text x="760" y="833" font-size="12.5" fill="#1b2330" text-anchor="start">2. Cells 1 and 3 are opposite corners, and so are 2 and 4. Solder and insulate</text>
+<text x="778" y="850" font-size="12.5" fill="#1b2330" text-anchor="start">each joint (heat-shrink).</text>
+<text x="760" y="870" font-size="12.5" fill="#1b2330" text-anchor="start">3. The HX711's four board pins are on one end, in the order GND, DT, SCK, VCC.</text>
+<text x="778" y="887" font-size="12.5" fill="#1b2330" text-anchor="start">Power it from 3.3 V so its signals are safe for the D1 mini.</text>
+<text x="760" y="907" font-size="12.5" fill="#1b2330" text-anchor="start">4. If the weight goes down when you add load, swap the A+ and A− wires.</text>
+<text x="760" y="927" font-size="12.5" fill="#1b2330" text-anchor="start">5. Each cell sits on its outer frame with the middle free to flex; the floor</text>
+<text x="778" y="944" font-size="12.5" fill="#1b2330" text-anchor="start">presses only on the middle. Leave a few mm under each centre.</text>
+<text x="760" y="964" font-size="12.5" fill="#1b2330" text-anchor="start">6. Keep the HX711 close to the cells and away from the lock's 12 V wires.</text>
 <g transform="translate(50,905)">
 <rect width="670" height="62" fill="#fff" stroke="#1b2330" stroke-width="1.5"/><line x1="300" y1="0" x2="300" y2="62" stroke="#1b2330"/><line x1="480" y1="0" x2="480" y2="62" stroke="#1b2330"/><line x1="300" y1="31" x2="670" y2="31" stroke="#1b2330"/>
 <text x="14" y="26" font-size="15" font-weight="700" fill="#1b2330">Smart Locker Kiosk</text><text x="14" y="48" font-size="12" fill="#5b6676">github.com/Zouljiin/Smart-Locker-Kiosk</text>
 <text x="312" y="21" font-size="10" fill="#5b6676">DRAWING</text><text x="372" y="22" font-size="12" font-weight="700" fill="#1b2330">LOCKER-01</text>
-<text x="492" y="21" font-size="10" fill="#5b6676">REV</text><text x="530" y="22" font-size="12" font-weight="700" fill="#1b2330">A</text>
-<text x="312" y="52" font-size="10" fill="#5b6676">DATE</text><text x="360" y="53" font-size="12" fill="#1b2330">2026-12-13</text>
+<text x="492" y="21" font-size="10" fill="#5b6676">REV</text><text x="530" y="22" font-size="12" font-weight="700" fill="#1b2330">B</text>
+<text x="312" y="52" font-size="10" fill="#5b6676">DATE</text><text x="360" y="53" font-size="12" fill="#1b2330">2026-12-14</text>
 <text x="492" y="52" font-size="10" fill="#5b6676">LICENSE</text><text x="550" y="53" font-size="12" fill="#1b2330">GPL-3.0</text>
 </g></svg>
