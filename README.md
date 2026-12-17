@@ -34,7 +34,7 @@ under Raspberry Pi OS (Ubuntu Server also works).
 - **Activity log:** drop-offs and pickups, or all activity, for up to a year, with totals, highlighted problems and a CSV download
 - **Monthly email:** last month's log goes out on the 1st as a spreadsheet; the log is kept for 90 days
 - **Staff cards:** add one by tapping it on the kiosk; the reader's status is shown
-- **Web console link and QR code** on the kiosk's staff screen and the admin Settings page: scan it to open the console on a phone
+- **Web console link and QR code** on the kiosk's staff screen: scan it to open the console on a phone
 - **Locker modules:** auto-detect, one-click setup, blink an LED to identify, flash or update firmware (the board's chip is checked first)
 - **Scale calibration and door-sensor flip** from the web console, saved in each locker module
 - **Branding:** upload your logo (plus an optional light-theme version) and choose primary and secondary colors to theme the kiosk and web console, with a live preview; switch between Branded and Default at any time

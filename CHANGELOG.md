@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1
+
+- The web console link and QR code are shown on the kiosk's staff screen only; they're removed from the web console's Settings page
+
 ## 0.6.0
 
 - **Locker firmware for the D1 mini (ESP8266), version 1.0.0:** drives the lock (on D2, a short pulse only, never held on), reads the door switch (D1) and the scale (HX711 on D5/D6), blinks its LED to identify itself, and keeps Wi-Fi off. Wiring: drawing LOCKER-02.

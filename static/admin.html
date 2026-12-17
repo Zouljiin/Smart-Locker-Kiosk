@@ -251,16 +251,7 @@
 
   <section class="tab" id="t-settings">
     <h2>Settings</h2>
-    <h3 style="margin-top:0">Web console address</h3>
-    <div class="box" id="linkBox" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
-      <div id="linkQr" style="width:150px;height:150px;background:#fff;border-radius:6px;padding:4px;flex:none"></div>
-      <div>
-        <div class="muted">Scan the code with a phone on the same network to open this page there.</div>
-        <div id="linkMain" style="font-size:20px;font-weight:700;margin:6px 0"></div>
-        <div id="linkAlt" class="muted"></div>
-      </div>
-    </div>
-    <h3>Screen</h3>
+    <h3 style="margin-top:0">Screen</h3>
     <div class="box" id="screenBox">
       <div id="screenInfo" class="kv" style="margin-top:0">Checking…</div>
       <div class="form" style="margin-top:12px">
@@ -802,18 +793,7 @@ async function saveScreen(){
 }
 
 // -------------------------------------------------------------- settings
-async function loadConsoleLink(){
-  try {
-    const d=await api("/api/staff/console-link");
-    $("linkMain").innerHTML=`<a href="${esc(d.url)}">${esc(d.url)}</a>`;
-    const alt=[...d.urls.slice(1), d.name_url].filter(u=>u!==d.url);
-    $("linkAlt").innerHTML=alt.map(u=>`Also: <a href="${esc(u)}">${esc(u)}</a>`).join("<br>");
-    $("linkQr").innerHTML=d.qr_svg||""; $("linkQr").style.display=d.qr_svg?"":"none";
-    const svg=$("linkQr").querySelector("svg"); if (svg){ svg.style.width="100%"; svg.style.height="100%"; svg.style.display="block"; }
-  } catch(e){ $("linkMain").textContent="Couldn't read the address."; }
-}
 async function loadSettings(){
-  loadConsoleLink();
   const s=await api("/api/staff/settings");
   $("setForm").innerHTML=SETTINGS.map(([k,l])=>`<div class="form" style="margin-bottom:10px"><label style="min-width:380px">${l}
     <input data-k="${k}" value="${esc(s[k])}"></label></div>`).join("");
