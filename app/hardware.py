@@ -157,6 +157,14 @@ class SerialBus:
     def tare(self, uid):
         return self._send(uid, {"cmd": "tare"})
 
+    def calibrate(self, uid, grams):
+        """With a known weight in the empty, zeroed locker: set the scale so it reads `grams`."""
+        return self._send(uid, {"cmd": "calibrate", "grams": float(grams)})
+
+    def flip_door(self, uid):
+        """The door switch reads backwards (open when shut): flip it in the module."""
+        return self._send(uid, {"cmd": "door_invert", "toggle": True})
+
     def get(self, uid):
         with self.lock:
             return self.modules.get(uid)
@@ -295,8 +303,9 @@ class SimBus(SerialBus):
             return False
         if obj["cmd"] == "unlock":
             self.sim_set(uid, door="open")
-        elif obj["cmd"] == "tare":
-            pass
+        elif obj["cmd"] == "door_invert":
+            m = self.get(uid)
+            self.sim_set(uid, door="open" if m.door == "closed" else "closed")
         return True
 
     def sim_set(self, uid, door=None, weight_g=None, plugged=None):

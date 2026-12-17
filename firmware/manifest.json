@@ -1,0 +1,6 @@
+{
+  "version": "1.0.0",
+  "protocol": 1,
+  "notes": "First locker firmware, for the D1 mini (ESP8266): lock, door switch, scale, LED blink, scale calibration and door-sensor flip.",
+  "images": {"esp8266": "locker-esp8266.bin"}
+}

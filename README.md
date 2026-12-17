@@ -34,14 +34,16 @@ under Raspberry Pi OS (Ubuntu Server also works).
 - **Activity log:** drop-offs and pickups, or all activity, for up to a year, with totals, highlighted problems and a CSV download
 - **Monthly email:** last month's log goes out on the 1st as a spreadsheet; the log is kept for 90 days
 - **Staff cards:** add one by tapping it on the kiosk; the reader's status is shown
-- **Locker modules:** auto-detect, one-click setup, blink an LED to identify, flash or update firmware
+- **Web console link and QR code** on the kiosk's staff screen and the admin Settings page: scan it to open the console on a phone
+- **Locker modules:** auto-detect, one-click setup, blink an LED to identify, flash or update firmware (the board's chip is checked first)
+- **Scale calibration and door-sensor flip** from the web console, saved in each locker module
 - **Branding:** upload your logo (plus an optional light-theme version) and choose primary and secondary colors to theme the kiosk and web console, with a live preview; switch between Branded and Default at any time
 - **Light and dark themes**, or Automatic switching by time of day, for both the kiosk and the web console
 - **Settings:** business name, PIN length and lockout, weight threshold, timeouts, email, and whether the kiosk shows the staff-card hint
 
 **Lockers and hardware**
 - **Runs on any Raspberry Pi 3 or newer**, and the installer detects the Pi model and screen
-- **One ESP32 per locker** on a USB hub; adding a locker means plugging it in
+- **One D1 mini (ESP8266) per locker** on a USB hub; adding a locker means plugging it in
 - **Lockers recognized by chip ID**, so it doesn't matter which USB port they're in
 - **Item detection by weight** (load cells): sees anything from a phone to a 50+ lb PC
 - **Door switch monitoring**, which flags doors left open, empty drop-offs, and items left behind
@@ -68,13 +70,13 @@ under Raspberry Pi OS (Ubuntu Server also works).
 
 - **Touchscreen kiosk** (`/kiosk`): customers and staff use it at the lockers.
 - **Web admin** (`/admin`): staff use it from any device on the shop network.
-- **Locker modules:** one ESP32 per locker drives the lock and reads the door switch and scale. They connect over USB. See `PROTOCOL.md`.
+- **Locker modules:** one D1 mini (ESP8266) per locker drives the lock and reads the door switch and scale. They connect over USB. Firmware: `firmware/`; protocol: `PROTOCOL.md`.
 
 **License:** GPL-3.0 (see `LICENSE`). You're free to use, change and share it. If you distribute a
 modified version, you must share its source under the same license.
 
-**Status:** early release. The ESP32 locker-module firmware is still in progress (see `PROTOCOL.md`);
-until then the app can be tried with the built-in simulator.
+**Status:** early release. The D1 mini locker firmware (1.0.0) is new and not yet tested on finished lockers.
+The app can also be tried with the built-in simulator.
 
 ## What you need
 
@@ -88,8 +90,8 @@ until then the app can be tried with the built-in simulator.
 
   The kiosk scales to any resolution, landscape or portrait.
 - **A PN532 NFC module** (13.56 MHz) on the Pi's I²C or serial pins for staff cards, or a USB keyboard-style RFID reader. Wiring drawings: [docs/wiring](docs/wiring/README.md).
-- **Per locker:** an ESP32 (e.g. D1 mini ESP32), a 12 V electric cabinet latch with a door switch, 4 half-bridge
-  load cells with an HX711, and a MOSFET driver.
+- **Per locker:** a D1 mini (ESP8266), a 12 V electric cabinet latch with a door switch, 4 half-bridge
+  load cells with an HX711, a MOSFET trigger module and a diode. Wiring: drawings LOCKER-01 and LOCKER-02 in [docs/wiring](docs/wiring/README.md).
 - **A powered USB hub** and a 12 V supply for the locks.
 
 ## Compatibility
@@ -223,8 +225,10 @@ Plug a programmed module into the hub. It appears under **Admin → Modules → 
 Click **Blink LED** to confirm which locker it is, choose the locker number and size, and
 click **Add locker**.
 
-A blank ESP32 shows up under *Boards without locker firmware* and can be flashed from that
-page once firmware is in `firmware/`.
+A blank D1 mini shows up under *Boards without locker firmware*. Click **Install locker firmware**; the kiosk
+checks that it's a D1 mini (ESP8266) before writing anything. Then, from the locker's **More…** menu, zero the
+scale, calibrate it with something of known weight, and flip the door sensor if the door shows the wrong state.
+See [firmware/README.md](firmware/README.md).
 
 ## How the lockers behave
 
@@ -330,8 +334,8 @@ sudo smartlocker status
 ## Releasing a new version (maintainers)
 
 1. Update `__version__` in `app/__init__.py` (e.g. `0.2.0`) and add a `## 0.2.0` section to `CHANGELOG.md`.
-   - **New locker firmware:** put `locker-merged.bin` in `firmware/` and update `firmware/manifest.json`
-     (`version`, `protocol`, and a short `notes` line).
+   - **New locker firmware:** build it (see `firmware/README.md`), copy it to `firmware/locker-esp8266.bin`, and
+     update `firmware/manifest.json` (`version`, `protocol`, and a short `notes` line).
    - **Breaking locker change:** also raise `protocol` in the manifest and `MODULE_PROTOCOL_MIN` in `app/config.py`
      (see `PROTOCOL.md`). The update notice will then warn about it before anyone installs.
 2. Commit and push to `main`.

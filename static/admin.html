@@ -251,7 +251,16 @@
 
   <section class="tab" id="t-settings">
     <h2>Settings</h2>
-    <h3 style="margin-top:0">Screen</h3>
+    <h3 style="margin-top:0">Web console address</h3>
+    <div class="box" id="linkBox" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+      <div id="linkQr" style="width:150px;height:150px;background:#fff;border-radius:6px;padding:4px;flex:none"></div>
+      <div>
+        <div class="muted">Scan the code with a phone on the same network to open this page there.</div>
+        <div id="linkMain" style="font-size:20px;font-weight:700;margin:6px 0"></div>
+        <div id="linkAlt" class="muted"></div>
+      </div>
+    </div>
+    <h3>Screen</h3>
     <div class="box" id="screenBox">
       <div id="screenInfo" class="kv" style="margin-top:0">Checking…</div>
       <div class="form" style="margin-top:12px">
@@ -683,11 +692,22 @@ function more(id){
     <div class="acts">
       <button class="b" onclick="tool(${id},'identify')">Blink module LED</button>
       <button class="b" onclick="tool(${id},'tare')">Zero the scale (locker must be empty)</button>
+      <button class="b" onclick="calibrate(${id})">Calibrate the scale…</button>
+      <button class="b" onclick="flipDoor(${id},'${l.door}')">Door shows the wrong state? Flip it</button>
       <button class="b d" onclick="removeLocker(${id})">Remove this locker</button>
     </div>
     <div class="acts" style="justify-content:flex-end"><button class="b" onclick="closeModal()">Close</button></div>`);
 }
 async function saveLocker(id){ try{ await api(`/api/staff/lockers/${id}`,{size:$("esize").value, enabled:$("een").value==="1"},"PATCH"); closeModal(); refresh(); }catch(e){ alert(e.message); } }
+async function calibrate(id){
+  const g=prompt("Calibrate locker "+id+"'s scale\n\n1. Empty the locker, close it, and use \"Zero the scale\" first.\n2. Put something of known weight inside (a bag of sugar, a weighed laptop...).\n3. Enter its weight in grams:", "1000");
+  if (g===null) return;
+  try{ const r=await api(`/api/staff/lockers/${id}/calibrate`,{grams:+g}); alert(r.ok?"Sent. The weight on the card should now match.":"Module didn't respond."); refresh(); }catch(e){ alert(e.message); }
+}
+async function flipDoor(id,door){
+  if (!confirm(`Locker ${id}'s door currently shows as ${door}.\n\nIf that's wrong, flip it so the module reads the door switch the other way round. The module remembers this.`)) return;
+  try{ const r=await api(`/api/staff/lockers/${id}/flip_door`,{}); alert(r.ok?"Flipped. Check the door state on the card.":"Module didn't respond."); refresh(); }catch(e){ alert(e.message); }
+}
 async function tool(id,t){ try{ const r=await api(`/api/staff/lockers/${id}/${t}`,{}); alert(r.ok?"Sent.":"Module didn't respond."); }catch(e){ alert(e.message); } }
 async function removeLocker(id){
   if (!confirm("Remove locker "+id+" from the system? Its module will show up as new if it's still plugged in.")) return;
@@ -714,8 +734,8 @@ function downloadActivity(){ location.href=`/api/staff/activity.csv?days=${$("ac
 async function loadModules(){
   const d=await api("/api/staff/modules");
   $("fwBox").innerHTML = d.firmware
-    ? `Bundled locker firmware: <b>v${esc(d.firmware.version)}</b> (${esc(d.firmware.chip)})`
-    : `<span class="muted">No locker firmware bundled yet. Put <code>locker-merged.bin</code> and <code>manifest.json</code> in the app's <code>firmware/</code> folder to enable flashing.</span>`;
+    ? `Bundled locker firmware: <b>v${esc(d.firmware.version)}</b> for ${esc(d.firmware.chip)}. The board is checked before anything is written.`
+    : `<span class="muted">No locker firmware bundled with this version.</span>`;
   const sizeSel=id=>`<select id="${id}">${Object.keys(SIZE).map(s=>`<option value="${s}">${SIZE[s]}</option>`).join("")}</select>`;
   $("newMods").innerHTML = d.new.length ? d.new.map((m,i)=>`<div class="box"><div class="form">
       <div><b>${esc(m.uid)}</b><br><span class="muted">${esc(m.port)} · fw ${esc(m.fw)} · door ${m.door}</span></div>
@@ -782,7 +802,18 @@ async function saveScreen(){
 }
 
 // -------------------------------------------------------------- settings
+async function loadConsoleLink(){
+  try {
+    const d=await api("/api/staff/console-link");
+    $("linkMain").innerHTML=`<a href="${esc(d.url)}">${esc(d.url)}</a>`;
+    const alt=[...d.urls.slice(1), d.name_url].filter(u=>u!==d.url);
+    $("linkAlt").innerHTML=alt.map(u=>`Also: <a href="${esc(u)}">${esc(u)}</a>`).join("<br>");
+    $("linkQr").innerHTML=d.qr_svg||""; $("linkQr").style.display=d.qr_svg?"":"none";
+    const svg=$("linkQr").querySelector("svg"); if (svg){ svg.style.width="100%"; svg.style.height="100%"; svg.style.display="block"; }
+  } catch(e){ $("linkMain").textContent="Couldn't read the address."; }
+}
 async function loadSettings(){
+  loadConsoleLink();
   const s=await api("/api/staff/settings");
   $("setForm").innerHTML=SETTINGS.map(([k,l])=>`<div class="form" style="margin-bottom:10px"><label style="min-width:380px">${l}
     <input data-k="${k}" value="${esc(s[k])}"></label></div>`).join("");

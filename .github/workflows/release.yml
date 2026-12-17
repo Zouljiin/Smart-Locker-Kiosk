@@ -60,8 +60,11 @@ jobs:
               "min_module_protocol": int(re.search(r"MODULE_PROTOCOL_MIN = (\d+)", cfg).group(1)),
               "firmware": None,
           }
-          if os.path.exists("firmware/manifest.json") and os.path.exists("firmware/locker-merged.bin"):
-              fw = json.load(open("firmware/manifest.json"))
+          fw = json.load(open("firmware/manifest.json")) if os.path.exists("firmware/manifest.json") else None
+          images = [n for n in ((fw or {}).get("images") or {}).values() if os.path.exists("firmware/" + n)]
+          if fw and not images and os.path.exists("firmware/locker-merged.bin"):
+              images = ["locker-merged.bin"]
+          if fw and images:
               meta["firmware"] = {"version": str(fw.get("version", "")),
                                   "protocol": int(fw.get("protocol", 1)),
                                   "notes": fw.get("notes", "")}

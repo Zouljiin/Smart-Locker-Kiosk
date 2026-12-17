@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Red
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import __version__, auth, config, db, flasher, nfc, reports, system, updates
+from . import __version__, auth, config, db, flasher, netinfo, nfc, reports, system, updates
 from .hardware import make_bus
 from .service import LockerError, Service
 
@@ -286,6 +286,24 @@ def staff_identify(locker_id: int, _: str = Depends(staff)):
     return {"ok": bus.identify(_uid(locker_id))}
 
 
+class CalibrateIn(BaseModel):
+    grams: float
+
+
+@app.post("/api/staff/lockers/{locker_id}/calibrate")
+def staff_calibrate(locker_id: int, body: CalibrateIn, name: str = Depends(staff)):
+    if not 50 <= body.grams <= 200000:
+        raise HTTPException(400, "Enter the known weight in grams (at least 50 g)")
+    db.log("calibrate", locker_id, f"{body.grams:g} g", name)
+    return {"ok": bus.calibrate(_uid(locker_id), body.grams)}
+
+
+@app.post("/api/staff/lockers/{locker_id}/flip_door")
+def staff_flip_door(locker_id: int, name: str = Depends(staff)):
+    db.log("flip_door", locker_id, "", name)
+    return {"ok": bus.flip_door(_uid(locker_id))}
+
+
 @app.post("/api/staff/lockers/{locker_id}/tare")
 def staff_tare(locker_id: int, name: str = Depends(staff)):
     db.log("tare", locker_id, "", name)
@@ -359,6 +377,14 @@ def staff_flash(body: FlashIn, name: str = Depends(staff)):
 class StaffIn(BaseModel):
     name: str
     card_id: str
+
+
+@app.get("/api/staff/console-link")
+def staff_console_link(_: str = Depends(staff)):
+    """The web console's address on the network, with a QR code for phones."""
+    d = netinfo.console_links()
+    d["qr_svg"] = netinfo.qr_svg(d["url"])
+    return d
 
 
 @app.get("/api/staff/cardreader")

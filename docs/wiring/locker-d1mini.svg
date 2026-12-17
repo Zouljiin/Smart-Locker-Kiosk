@@ -58,7 +58,7 @@
 <path d="M428 332 H500 V180 H790 V660" fill="none" stroke="#2b2f36" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
 <rect x="230" y="300" width="210" height="172" rx="8" fill="#1f7a3a" stroke="#14532a" stroke-width="2"/>
 <rect x="315" y="360" width="46" height="46" rx="3" fill="#1d1f22"/>
-<text x="338" y="450" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="700">HX711</text>
+<text x="380" y="450" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="700">HX711</text>
 <circle cx="242" cy="318" r="5.5" fill="#e8e2d0" stroke="#5f6870" stroke-width="1.5"/>
 <text x="254" y="322" font-size="11" fill="#ffffff" text-anchor="start">E+</text>
 <circle cx="242" cy="346" r="5.5" fill="#e8e2d0" stroke="#5f6870" stroke-width="1.5"/>
@@ -130,15 +130,15 @@
 <text x="840" y="722" font-size="11" fill="#5b6676" text-anchor="middle">(lever nut or terminal block)</text>
 <rect x="920" y="440" width="160" height="120" rx="6" fill="#0b6e4f" stroke="#064a35" stroke-width="2"/>
 <text x="982" y="540" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="700">MOSFET module</text>
-<text x="982" y="554" font-size="9" fill="#b7e4d3" text-anchor="middle">optoisolated, 3.3 V input</text>
+<text x="982" y="554" font-size="9" fill="#b7e4d3" text-anchor="middle">dual MOSFET trigger switch</text>
 <circle cx="920" cy="470" r="5.5" fill="#e8e2d0" stroke="#5f6870" stroke-width="1.5"/>
-<text x="930" y="474" font-size="10" fill="#ffffff" text-anchor="start" font-weight="700">PWM</text>
+<text x="930" y="474" font-size="10" fill="#ffffff" text-anchor="start" font-weight="700">TRIG/PWM</text>
 <circle cx="920" cy="500" r="5.5" fill="#e8e2d0" stroke="#5f6870" stroke-width="1.5"/>
 <text x="930" y="504" font-size="10" fill="#ffffff" text-anchor="start" font-weight="700">GND</text>
 <rect x="1068" y="451" width="18" height="18" rx="2" fill="#2f80ed" stroke="#1a4f99"/>
-<text x="1062" y="464" font-size="10" fill="#ffffff" text-anchor="end" font-weight="700">OUT+</text>
+<text x="1062" y="464" font-size="10" fill="#ffffff" text-anchor="end" font-weight="700">VOUT+</text>
 <rect x="1068" y="476" width="18" height="18" rx="2" fill="#2f80ed" stroke="#1a4f99"/>
-<text x="1062" y="489" font-size="10" fill="#ffffff" text-anchor="end" font-weight="700">OUT−</text>
+<text x="1062" y="489" font-size="10" fill="#ffffff" text-anchor="end" font-weight="700">VOUT−</text>
 <rect x="1068" y="506" width="18" height="18" rx="2" fill="#2f80ed" stroke="#1a4f99"/>
 <text x="1062" y="519" font-size="10" fill="#ffffff" text-anchor="end" font-weight="700">VIN+</text>
 <rect x="1068" y="531" width="18" height="18" rx="2" fill="#2f80ed" stroke="#1a4f99"/>
@@ -152,7 +152,7 @@
 <text x="1162" y="396" font-size="11" fill="#1b2330" text-anchor="start">lock +</text>
 <text x="1162" y="416" font-size="11" fill="#1b2330" text-anchor="start">lock −</text>
 <rect x="1133" y="384" width="14" height="34" rx="3" fill="#1d1f22" stroke="#000"/><rect x="1133" y="384" width="14" height="6" fill="#e6e9ee"/>
-<text x="1128" y="376" font-size="10" fill="#5b6676" text-anchor="end">diode, stripe on lock +</text>
+<text x="1128" y="376" font-size="10" fill="#5b6676" text-anchor="end">diode, band on lock + (or fit it at the module)</text>
 <rect x="1150" y="600" width="180" height="84" rx="8" fill="#f4f6f9" stroke="#8a94a3" stroke-width="2"/>
 <text x="1240" y="624" font-size="14" fill="#1b2330" text-anchor="middle" font-weight="700">12 V supply</text>
 <text x="1162" y="633" font-size="14" fill="#1b2330" text-anchor="start" font-weight="700">+</text>
@@ -181,26 +181,26 @@
 <rect x="610" y="919" width="30" height="8" rx="4" fill="#2e9e5b" stroke="#1d6b3c"/>
 <rect x="50" y="934" width="650" height="22" fill="#f4f6f9" stroke="#e1e6ee"/>
 <text x="62" y="949" font-size="12" fill="#1b2330" text-anchor="start" font-weight="700">D2</text>
-<text x="190" y="949" font-size="12" fill="#1b2330" text-anchor="start">MOSFET module PWM</text>
+<text x="190" y="949" font-size="12" fill="#1b2330" text-anchor="start">MOSFET module TRIG/PWM (plain on/off, not PWM)</text>
 <rect x="610" y="941" width="30" height="8" rx="4" fill="#f2c94c" stroke="#9a7a12"/>
 <rect x="50" y="956" width="650" height="22" fill="#fff" stroke="#e1e6ee"/>
 <text x="62" y="971" font-size="12" fill="#1b2330" text-anchor="start" font-weight="700">G</text>
 <text x="190" y="971" font-size="12" fill="#1b2330" text-anchor="start">Ground junction: HX711 GND, module GND, door switch</text>
 <rect x="610" y="963" width="30" height="8" rx="4" fill="#2b2f36" stroke="#000000"/>
 <text x="740" y="810" font-size="16" fill="#1b2330" text-anchor="start" font-weight="700">Notes</text>
-<text x="740" y="832" font-size="12" fill="#1b2330" text-anchor="start">1. The MOSFET module is optoisolated: its PWM and GND go to the D1 mini only, and</text>
-<text x="758" y="848" font-size="12" fill="#1b2330" text-anchor="start">the 12 V side never connects to the D1 mini.</text>
-<text x="740" y="866" font-size="12" fill="#1b2330" text-anchor="start">2. Lock to OUT+ and OUT−, 12 V supply to VIN+ and VIN−. A 1N5819 diode across the</text>
-<text x="758" y="882" font-size="12" fill="#1b2330" text-anchor="start">lock (striped end on lock +) protects the module.</text>
+<text x="740" y="832" font-size="12" fill="#1b2330" text-anchor="start">1. Lock to VOUT+ and VOUT−, 12 V supply to VIN+ and VIN−. On this module the</text>
+<text x="758" y="848" font-size="12" fill="#1b2330" text-anchor="start">TRIG GND is joined to VIN− on the board, so the grounds end up shared. That's fine.</text>
+<text x="740" y="866" font-size="12" fill="#1b2330" text-anchor="start">2. Fit a 1N5819 (or 1N5817) diode across VOUT+ and VOUT−, band on VOUT+. It can be</text>
+<text x="758" y="882" font-size="12" fill="#1b2330" text-anchor="start">soldered to the back of the screw terminal.</text>
 <text x="740" y="900" font-size="12" fill="#1b2330" text-anchor="start">3. D1 has a built-in pull-up, so the door switch needs no resistor.</text>
 <text x="740" y="918" font-size="12" fill="#1b2330" text-anchor="start">4. D3, D4 and D8 can stop the D1 mini from starting, so nothing uses them.</text>
 <text x="740" y="936" font-size="12" fill="#1b2330" text-anchor="start">5. Never connect 12 V to the D1 mini.</text>
-<text x="740" y="954" font-size="12" fill="#1b2330" text-anchor="start">6. Load cell wiring: LOCKER-01. Pins may change when the firmware is written.</text>
+<text x="740" y="954" font-size="12" fill="#1b2330" text-anchor="start">6. Load cell wiring: LOCKER-01. Matches locker firmware 1.0.0 (firmware/locker-d1mini).</text>
 <g transform="translate(740,990)">
 <rect width="620" height="62" fill="#fff" stroke="#1b2330" stroke-width="1.5"/><line x1="260" y1="0" x2="260" y2="62" stroke="#1b2330"/><line x1="440" y1="0" x2="440" y2="62" stroke="#1b2330"/><line x1="260" y1="31" x2="620" y2="31" stroke="#1b2330"/>
 <text x="14" y="26" font-size="15" font-weight="700" fill="#1b2330">Smart Locker Kiosk</text><text x="14" y="48" font-size="12" fill="#5b6676">github.com/Zouljiin/Smart-Locker-Kiosk</text>
 <text x="272" y="21" font-size="10" fill="#5b6676">DRAWING</text><text x="332" y="22" font-size="12" font-weight="700" fill="#1b2330">LOCKER-02</text>
-<text x="452" y="21" font-size="10" fill="#5b6676">REV</text><text x="490" y="22" font-size="12" font-weight="700" fill="#1b2330">B</text>
-<text x="272" y="52" font-size="10" fill="#5b6676">DATE</text><text x="320" y="53" font-size="12" fill="#1b2330">2026-12-14</text>
+<text x="452" y="21" font-size="10" fill="#5b6676">REV</text><text x="490" y="22" font-size="12" font-weight="700" fill="#1b2330">C</text>
+<text x="272" y="52" font-size="10" fill="#5b6676">DATE</text><text x="320" y="53" font-size="12" fill="#1b2330">2026-12-16</text>
 <text x="452" y="52" font-size="10" fill="#5b6676">LICENSE</text><text x="510" y="53" font-size="12" fill="#1b2330">GPL-3.0</text>
 </g></svg>

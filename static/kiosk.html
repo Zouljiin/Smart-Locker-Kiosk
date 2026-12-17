@@ -113,6 +113,14 @@
   .small{font-size:15px; color:var(--muted); margin-top:10px}
 
   /* staff */
+  .consolebar{display:flex; align-items:center; gap:12px; margin-top:8px; padding:6px 10px; background:var(--panel);
+    border:1px solid var(--line); border-radius:10px; flex:none}
+  .cqr{width:58px; height:58px; flex:none; background:#fff; border-radius:4px; padding:2px}
+  .cqr svg, .bigqr svg{width:100%; height:100%; display:block}
+  .clabel{font-size:12px; color:var(--muted)}
+  .curl{font-size:17px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .calt{font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .bigqr{width:190px; height:190px; background:#fff; border-radius:8px; padding:6px; margin:4px auto 6px}
   .grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(140px,1fr)); gap:10px; overflow:auto; flex:1; align-content:start}
   .tile{height:104px; border-radius:14px; padding:10px 12px; text-align:left; display:flex; flex-direction:column;
     justify-content:space-between; border:2px solid transparent}
@@ -327,6 +335,14 @@
     <button class="back" style="color:#fff" onclick="staffLogout()">Sign out ›</button>
   </div>
   <div class="grid" id="grid"></div>
+  <div class="consolebar" id="consoleBar" onclick="showConsoleQr()" style="display:none">
+    <div class="cqr" id="consoleQr"></div>
+    <div style="min-width:0">
+      <div class="clabel">Web console · tap to enlarge the code, then scan it with a phone</div>
+      <div class="curl" id="consoleUrl"></div>
+      <div class="calt" id="consoleAlt"></div>
+    </div>
+  </div>
 </section>
 
 <div class="sheet" id="sheet"><div class="card" id="sheetCard"></div></div>
@@ -703,8 +719,31 @@ async function rfidLogin(card){
   try {
     const r = await api("/api/kiosk/rfid", {card});
     state.token=r.token; state.staffName=r.name; $("staffName").textContent=r.name;
-    go("staff"); loadGrid();
+    go("staff"); loadGrid(); loadConsoleLink();
   } catch(e){ toast(e.status===403 ? "Card not recognized" : e.message); }
+}
+// The web console's address and QR code, for opening it on a phone.
+let consoleLink=null;
+async function loadConsoleLink(){
+  try {
+    consoleLink = await staffCall("/api/staff/console-link");
+    $("consoleUrl").textContent = consoleLink.url;
+    const alt = [...consoleLink.urls.slice(1), consoleLink.name_url].filter(u=>u!==consoleLink.url);
+    $("consoleAlt").textContent = alt.length ? "Also: " + alt.join("  ·  ") : "";
+    $("consoleQr").innerHTML = consoleLink.qr_svg || "";
+    $("consoleQr").style.display = consoleLink.qr_svg ? "" : "none";
+    $("consoleBar").style.display = "";
+  } catch(e){ $("consoleBar").style.display = "none"; }
+}
+function showConsoleQr(){
+  if (!consoleLink) return;
+  const alt = [...consoleLink.urls.slice(1), consoleLink.name_url].filter(u=>u!==consoleLink.url);
+  sheet(`<h2>Open the web console on a phone</h2>
+    ${consoleLink.qr_svg?`<div class="bigqr">${consoleLink.qr_svg}</div>`:""}
+    <p class="sub" style="text-align:center;font-size:20px;font-weight:700;color:var(--text);margin:0 0 4px">${esc(consoleLink.url)}</p>
+    ${alt.map(u=>`<p class="small" style="text-align:center;margin:2px 0">${esc(u)}</p>`).join("")}
+    <p class="small" style="text-align:center;margin-top:4px">The phone must be on the same network as the kiosk.</p>
+    <div class="acts"><button class="primary" onclick="closeSheet()">Done</button></div>`);
 }
 // PN532 reader on the Pi: the app reads the card; this picks it up.
 let cardBusy=false;

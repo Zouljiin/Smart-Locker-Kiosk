@@ -99,16 +99,18 @@ The HX711's four board pins are together on one end, in the order GND, DT, SCK, 
 | D6 | HX711 SCK |
 | 3V3 | HX711 VCC |
 | D1 | Lock's door switch (the other switch wire goes to the ground junction) |
-| D2 | MOSFET module PWM |
+| D2 | MOSFET module TRIG/PWM (used as a plain on/off signal) |
 | G | Ground junction, together with the HX711 GND, the MOSFET module GND and the door switch |
 | USB | Powered USB hub to the Pi (power and data) |
 
-Lock to the MOSFET module's OUT+ and OUT−; 12 V supply to its VIN+ and VIN−.
+Lock to the MOSFET module's VOUT+ and VOUT−; 12 V supply to its VIN+ and VIN−.
 
-**Parts per locker:** D1 mini and a USB data cable; HX711 and 4 load cells (LOCKER-01); an optoisolated MOSFET module that switches from 3.3 V (D4184 type); a 1N5819 diode; a lever nut or terminal block for the ground junction.
+**Parts per locker:** D1 mini and a USB data cable; HX711 and 4 load cells (LOCKER-01); a dual-MOSFET trigger switch
+module (the common blue board with two logic-level MOSFETs such as 075N03L); a 1N5819 or 1N5817 diode; a lever nut or
+terminal block for the ground junction. The 12 V supply needs at least 2 A for each lock that can open at the same time.
 
-1. The MOSFET module is optoisolated: its PWM and GND go to the D1 mini only, and the 12 V side never connects to the D1 mini.
-2. Put the diode across the lock's two wires, striped end on lock +. It protects the module when the lock switches off.
-3. D1 has a built-in pull-up, so the door switch needs no resistor.
+1. On this module the TRIG GND is joined to VIN− on the board, so the 12 V and D1 mini grounds end up shared. That's normal and fine.
+2. Fit the diode across VOUT+ and VOUT−, band on VOUT+. It can be soldered to the back of the screw terminal. It protects the module when the lock switches off.
+3. D1 has a built-in pull-up, so the door switch needs no resistor. If the door shows the wrong state, use **Door shows the wrong state? Flip it** in the locker's More… menu.
 4. D3, D4 and D8 can stop the D1 mini from starting, so nothing uses them.
-5. The locker firmware isn't written yet; if a pin changes, this drawing will be updated to match.
+5. Matches locker firmware 1.0.0 ([firmware](../../firmware/README.md)).

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0
+
+- **Locker firmware for the D1 mini (ESP8266), version 1.0.0:** drives the lock (on D2, a short pulse only, never held on), reads the door switch (D1) and the scale (HX711 on D5/D6), blinks its LED to identify itself, and keeps Wi-Fi off. Wiring: drawing LOCKER-02.
+- **Install locker firmware from the Modules page:** the kiosk asks the board what chip it is, picks the matching firmware, and refuses a board it has no firmware for. Staff still confirm every install.
+- **Scale calibration:** a locker's More… menu has "Calibrate the scale…": put a known weight in the zeroed locker and enter its weight
+- **Door-sensor flip:** if a door shows open when it's shut, flip it from the locker's More… menu; the module remembers it
+- **Web console link and QR code:** the kiosk's staff screen shows the console's full address with a QR code (tap to enlarge) to open it on a phone; the admin Settings page shows the same
+- Wiring drawing LOCKER-02 now matches the common dual-MOSFET trigger module (VIN±/VOUT±, TRIG/PWM)
+
 ## 0.5.1
 
 - **Installer asks which staff card reader you use:** PN532 on I²C, PN532 on serial, USB, or none. It sets up only what that reader needs. Updates keep your choice; run the installer again to change it.

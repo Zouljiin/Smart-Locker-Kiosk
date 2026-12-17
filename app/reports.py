@@ -50,6 +50,8 @@ OTHER_LABELS = {
     "status_set": "Status changed by staff",
     "pin_reset": "New PIN created",
     "tare": "Scale zeroed",
+    "calibrate": "Scale calibrated",
+    "flip_door": "Door sensor flipped",
     "recovered": "Locker in use during a restart",
     "staff_rfid": "Staff signed in at the kiosk",
     "rfid_unknown": "Unknown card tapped at the kiosk",
